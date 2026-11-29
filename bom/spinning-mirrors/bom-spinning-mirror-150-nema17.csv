@@ -5,7 +5,7 @@ print,"Hub adapter: print upright, 4 walls, 100 % infill for the clamp; about 16
 print,"Base pedestal: print upside down (top plate on the bed), 4 walls, 20 to 25 % gyroid; about 365 g solid",1,150 x 150 x 72 mm; small bridges over the motor screw counterbores
 print,Base lid: 4 walls; about 75 g,1,
 buy,"NEMA 17 stepper 42/60 (The Pi Hut, 60 mm body): 1.68 A, 1.65 ohm, 6.2 mH, 0.64 N m holding, 5 mm D shaft, 0.5 kg",1,check the shaft length (24 mm assumed) and the front-face thread depth
-buy,"Adafruit TMC2209 stepper driver breakout, with headers",2,"one spare; 5 to 29 V motor supply, 2 A max; set about 1.2 to 1.5 A"
+buy,"Adafruit TMC2209 stepper driver breakout, with headers",2,"one spare; 5 to 29 V motor supply, 2 A max; set about 1.2 to 1.3 A (Vref 0.91 to 0.99 V)"
 buy,"Heatsink for the TMC2209 (Adafruit 1493 or 1515, or a stick-on stepper-driver heatsink)",2,check clearance over the chip
 buy,ESP32 dev board (38-pin or QT Py ESP32-S3),1,step pulses from the RMT or a hardware timer; powered from USB for the first test
 buy,"24 V 3 A DC supply, 5.5 x 2.1 mm plug",1,24 V gives the torque at several hundred rpm

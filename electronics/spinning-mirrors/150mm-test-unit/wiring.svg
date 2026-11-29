@@ -72,7 +72,7 @@ text{font-size:13px;fill:#1d232a}
 <text x="850" y="180" text-anchor="middle" class="b" transform="rotate(0)">NEMA 17</text>
 <text x="850" y="196" text-anchor="middle" class="s"> </text>
 <text x="710" y="262" class="s">Motor 42/60, 1.68 A. Each coil is a wire pair that</text>
-<text x="710" y="276" class="s">reads about 1.65 ohm; set the driver to 1.2 to 1.5 A.</text>
+<text x="710" y="276" class="s">reads about 1.65 ohm; set Vref 0.99 V (1.3 A).</text>
 
 <!-- ESP32 -->
 <rect x="40" y="230" width="220" height="190" rx="6" class="box"/>
@@ -93,7 +93,7 @@ text{font-size:13px;fill:#1d232a}
 <text x="308" y="383" class="s">wiper</text><text x="308" y="409" class="s">3V3 rail</text><text x="308" y="434" class="s">GND rail</text>
 <text x="308" y="462" class="s">10k pot (optional)</text>
 <rect x="463" y="372" width="14" height="28" fill="#fff" stroke="#e08a1e" stroke-width="2"/>
-<text x="470" y="432" text-anchor="middle" class="s">10k pull-up</text>
+<text x="470" y="432" text-anchor="middle" class="s">2.2k pull-up</text>
 <text x="470" y="446" text-anchor="middle" class="s">to 3V3</text>
 
 <!-- notes -->

@@ -535,7 +535,7 @@ text{font-size:12px;fill:#1d232a}
 <circle cx="170" cy="450" r="3.4" fill="#1d232a"/>
 <circle cx="430" cy="450" r="3.4" fill="#1d232a"/>
 <rect x="433" y="381" width="14" height="18" fill="#fff" stroke="#e08a1e" stroke-width="2"/>
-<text x="440.0" y="417" text-anchor="middle" class="s" style="fill:#c67410">10k</text>
+<text x="440.0" y="417" text-anchor="middle" class="s" style="fill:#c67410">2.2k</text>
 <text x="70" y="208" class="s" style="fill:#d63031">5V in (buck + diode) to d2</text>
 <circle cx="70" cy="290" r="3.4" fill="#d63031"/>
 <text x="30" y="566" class="b" style="font-size:13px">Wire list (jumpers lie on top of the board; hole = column, row)</text>
@@ -547,7 +547,7 @@ text{font-size:12px;fill:#1d232a}
 <text x="30" y="662" class="s">hop over the XIAO.</text>
 <text x="30" y="678" class="s">STEP: XIAO D0 (j2) to g14    DIR: D1 (j3) to h13    EN: XIAO D5 (j7) to j20 (the EN column).</text>
 <text x="30" y="694" class="s">Set NUM_MOTORS 1 in the sketch (no second STEP or DIR line).</text>
-<text x="30" y="710" class="s">Pull-up: 10k stood upright between g20 (EN) and g21, which the spare wire g21 to the 3V3 rail puts on 3V3.   5 V in: the buck's 5 V output through a Schottky</text>
+<text x="30" y="710" class="s">Pull-up: 2.2k stood upright between g20 (EN) and g21, which the spare wire g21 to the 3V3 rail puts on 3V3.   5 V in: the buck's 5 V output through a Schottky</text>
 <text x="30" y="726" class="s">diode (stripe towards the XIAO) to d2, which is the XIAO 5V pin's column.</text>
 <text x="30" y="742" class="s">MS1, MS2, DIAG, INDEX, UART: nothing connected. XIAO D2 (GPIO3) free (boot strapping pin). D3, D4, D6 to D10 free for a second driver or Hall sensors.</text>
 <text x="30" y="766" class="b" style="font-size:13px">Where it sits in the tray (from the CAD session, mm from the inside left face, interior 209 x 55 x 35)</text>
@@ -560,7 +560,7 @@ text{font-size:12px;fill:#1d232a}
 <text x="30" y="886" class="s">1. Driver header order (VDD, GND, DIR, STEP, MS1, MS2, DIAG, INDEX, UART, EN) is from Adafruit's photo; read the silkscreen and which way the board</text>
 <text x="30" y="902" class="s">faces so its body lies over the board.</text>
 <text x="30" y="918" class="s">2. XIAO orientation: pin names are drawn for USB-C pointing left, with the pins in rows e and i. Confirm against the Seeed pin chart before wiring.</text>
-<text x="30" y="934" class="s">3. Fit the 10k pull-up before powering with the 24 V on (one supply: the XIAO and drivers start together). Check the buck at 5.0 V before connecting</text>
+<text x="30" y="934" class="s">3. Fit the 2.2k pull-up before powering with the 24 V on (one supply: the XIAO and drivers start together). Check the buck at 5.0 V before connecting</text>
 <text x="30" y="950" class="s">the XIAO.</text>
 <text x="30" y="966" class="s">4. Breadboard contacts can loosen with vibration; use short solid jumpers, tug each one, and hot-glue the XIAO and driver sockets. A bad STEP, DIR or</text>
 <text x="30" y="982" class="s">EN contact looks like random stalls.</text>

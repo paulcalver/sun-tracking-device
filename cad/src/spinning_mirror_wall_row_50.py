@@ -634,7 +634,7 @@ def bom_rows(n):
     ]
     rows += [
         ("buy", "NEMA 17 stepper 42/60 (The Pi Hut, 60 mm body): 1.68 A, 0.64 N m holding, 5 mm D shaft, 0.5 kg", R, ("one per motor; " if multi else "") + "check the shaft length (24 mm assumed) and the front-face thread depth" + (f"; each motor drives {NMn} units, see the doc" if M100 else "")),
-        ("buy", "Adafruit TMC2209 stepper driver breakout (DigiKey 1528-6121-ND); set the current about 1.2 to 1.5 A", R + 1, "one per motor plus a spare" if multi else "one plus a spare"),
+        ("buy", "Adafruit TMC2209 stepper driver breakout (DigiKey 1528-6121-ND); set the current about 1.2 to 1.3 A (Vref 0.91 to 0.99 V)", R + 1, "one per motor plus a spare" if multi else "one plus a spare"),
         ("buy", "Aluminium SMT heat sink 6.35 x 6.35 x 3.8 mm (0.25 x 0.25 x 0.15 in), 10 pack, stuck on each TMC2209 chip", R + 1, "one per driver; check it fits the chip"),
         ("buy", f"ESP32 dev board (38-pin); {str(MOTORS) + ' step/dir outputs' if multi else 'one step/dir output'} from the RMT or timers, acceleration limited", 1, "serial or OSC control from Max is possible"),
         ("buy", f"24 V {amp} A DC supply, 5.5 x 2.1 mm plug", 1, f"{R} motor{'s' if multi else ''} at 1.2 to 1.5 A"),
@@ -648,7 +648,7 @@ def bom_rows(n):
         ]
     rows += [
         ("buy", "Wire 22 AWG silicone red/black and 26 AWG logic, ferrules, heat shrink, cable ties", 1, "set"),
-        *([("buy", "Solderless breadboard, half size with one power strip removed (82 x 45 mm), adhesive back", 1, "stuck flat to the tray floor at the left end of the box; carries the XIAO ESP32-S3, two TMC2209 drivers and a 10k resistor"),
+        *([("buy", "Solderless breadboard, half size with one power strip removed (82 x 45 mm), adhesive back", 1, "stuck flat to the tray floor at the left end of the box; carries the XIAO ESP32-S3, two TMC2209 drivers and a 2.2k resistor"),
            ("buy", "DC-DC buck converter 24 V to 5 V, 45 x 32 mm", 1, "feeds the XIAO 5V pin; lies flat in the box, wires on a long side")] if M100 else
           [("buy", "Perfboard 70 x 90 mm, mounting holes 82 x 62 mm, with female header sockets for the ESP32 and drivers", 1, "check the hole spacing of your board")]),
         *([("buy", "Panel-mount DC socket for a 5.5 x 2.1 mm plug (24 V in)", 1, f"part not chosen yet; the hole is {EB_DC_D:g} mm through a {EB_DC_WALL:g} mm back wall (both parameters in the script, EB_DC_D and EB_DC_WALL); room behind it for the nut")] if M100 else

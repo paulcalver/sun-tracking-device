@@ -15,14 +15,16 @@ The board is now the **Seeed XIAO ESP32-S3**, so the pin map differs from the 38
 | D3 (GPIO4) | driver 2 STEP | motor 2 (wall piece) |
 | D4 (GPIO5) | driver 2 DIR | |
 | D8 / D9 (GPIO7 / 8) | driver 3 STEP / DIR | spare, only if `NUM_MOTORS` is 3 |
-| D5 (GPIO6) | EN on every driver | active low; 10k pull-up to 3.3 V so drivers are off at boot |
+| D5 (GPIO6) | EN on every driver | active low; 2.2k pull-up to 3.3 V so drivers are off at boot (each Adafruit board has its own 20k pull-down on EN, so 10k is too weak) |
 | 3V3 | each driver's VDD | |
 | GND | each driver's GND | common ground with the 24 V supply |
 | D10 (GPIO9), D7 (GPIO44) | (Hall sensors) | reserved, not used |
 
 MS1, MS2, DIAG, INDEX, UART and SPRD stay open (1/8 microstepping, StealthChop). 24 V supply to each driver's + and GND, with a 100 uF capacitor at each. The 5 V buck converter feeds the ESP32.
 
-**Driver current:** set with the ILimit potentiometer on each Adafruit TMC2209, about 1.2 to 1.5 A for the Pi Hut NEMA 17 42/60 (1.68 A rated). Start at about half way, raise only if the motor skips, and check the motor temperature (it is enclosed). The firmware cannot set current in this mode.
+**Driver current:** set with the ILimit potentiometer on each Adafruit TMC2209 by measuring Vref, not by its position. Target about 1.2 to 1.3 A for the Pi Hut NEMA 17 42/60 (1.68 A rated): **Vref 0.91 to 0.99 V**. On this board I_rms is about 1.31 x Vref (0.05 ohm sense resistors, datasheet formula 0.325 V / (Rsense + 0.02 ohm) / sqrt 2 x Vref / 2.5 V), and the pot is fed through 33k from the driver's own 5 V regulator, so it tops out at about 1.16 V (about 1.5 A rms, 2.2 A peak: Adafruit's "2 A max"). Half way is only about 0.76 A; 1.2 to 1.3 A is about 80 to 85 % of the travel, clockwise raises it. Measure from the pot's wiper to GND with the 24 V on (the pot gets no voltage from VDD alone) and the drivers disabled (EN high). The trimmer's tolerance moves the top end by about 20 %, so always meter it. Stay at or under 1.4 A, the chip's continuous guideline, keep the heatsink on, and check the motor temperature (it is enclosed). Changing Vref resets StealthChop's tuning, which it redoes on the next start. The firmware cannot set current in this mode.
+
+**EN pull-up:** each Adafruit TMC2209 has a 20k pull-down on EN, so a floating EN means the driver is on. A 10k pull-up to 3.3 V only lifts EN to 2.2 V, under the 0.7 x VIO = 2.31 V the driver needs to read a definite high; with two boards on one EN it is 1.65 V. Use **2.2k** (2.97 V with one board, 2.7 V with two). The ESP32 sinks the 1.5 mA easily.
 
 ## Flash from the Mac (Arduino IDE)
 
@@ -129,17 +131,19 @@ Unverified: only the page's status parsing and layout were checked in a browser 
 | ESP32 3V3 | driver VDD |
 | XIAO D0 (GPIO1) | driver STEP |
 | XIAO D1 (GPIO2) | driver DIR |
-| XIAO D5 (GPIO6) | driver EN, with a 10k pull-up from EN to 3V3 |
+| XIAO D5 (GPIO6) | driver EN, with a 2.2k pull-up from EN to 3V3 (not 10k: the board has a 20k pull-down on EN) |
 | Motor coil A (one wire pair, about 1.65 ohm) | driver 1A / 1B |
 | Motor coil B (the other pair) | driver 2A / 2B |
 | ESP32 USB | the laptop (5 V power and programming) |
 | (later) dial wiper | D10 (GPIO9, an ADC pin); dial ends to 3V3 and GND |
 
-Leave MS1, MS2, DIAG, INDEX, UART and SPRD open. Set the driver current pot to about half way (1.2 to 1.5 A). Never unplug the motor with 24 V on.
+Leave MS1, MS2, DIAG, INDEX, UART and SPRD open. Set the driver current pot to Vref 0.91 to 0.99 V (1.2 to 1.3 A, about 80 to 85 % of its travel, not half way; see Driver current above). Never unplug the motor with 24 V on.
 
 ## Wiring the 100 mm wall piece (two motors)
 
-Diagram: `electronics/spinning-mirrors/wall-row-100/wiring.svg`. The two motors run in series on **one** TMC2209 (same current through both, driver current pot about 1.5 A, motors rated 1.68 A), so set `NUM_MOTORS 1` in the sketch and use one STEP, DIR and EN set. Series wiring: motor 1 blue to 1A, red to joint A (with motor 2 blue); motor 2 red to 1B. Motor 1 green to 2A, black to joint B (with motor 2 green); motor 2 black to 2B. The joints are two small Wagos in the box, so all four wires of each motor lead come back to the box. Never double wires into one driver terminal (that is parallel and needs twice the current). A broken lead or a driver fault stops both motors. `NUM_MOTORS 2` with two drivers still works if you go back to that build.
+Diagram: `electronics/spinning-mirrors/wall-row-100/wiring.svg`. The two motors run in series on **one** TMC2209 (same current through both, driver current pot at Vref about 0.99 V for 1.3 A, motors rated 1.68 A), so set `NUM_MOTORS 1` in the sketch and use one STEP, DIR and EN set. Series wiring: motor 1 blue to 1A, red to joint A (with motor 2 blue); motor 2 red to 1B. Motor 1 green to 2A, black to joint B (with motor 2 green); motor 2 black to 2B. The joints are two small Wagos in the box, so all four wires of each motor lead come back to the box. Never double wires into one driver terminal (that is parallel and needs twice the current). A broken lead or a driver fault stops both motors. `NUM_MOTORS 2` with two drivers still works if you go back to that build.
+
+Torque at speed in series (my estimate, not measured): the pair has twice the inductance (2 x 6.2 mH) and twice the back-EMF, so at 24 V the driver can hold the full 1.3 A up to about 150 rpm, about 1 A at 200 rpm and only about 0.5 A (roughly a third of the torque) at 300 rpm. On the 12 V battery the current falls away from about 80 to 100 rpm. The auto-start range (20 to 81 rpm) is well inside this; jitter peaks near the 300 rpm cap may stall silently. The 0.25 N m figure above is for one motor per driver.
 
 Battery option: a SmallRig VB99 (4S Li-ion, 99 Wh) on its 12 V barrel (regulated, 3 A max) feeds the panel DC socket as it is. Meter the barrel polarity first, add a 470 uF 25 V+ capacitor across the Wago rails (reversals push energy back that a regulated port cannot absorb), keep `accel` modest because the pair draws about 1.5 to 2 A, and set the buck to 5.0 V with the battery connected before the XIAO goes on. Torque at speed is lower at 12 V than at 24 V; the D-Tap (11 to 16.8 V raw, 10 A) gives more but needs its own fuse. About 4 h run time for the pair.
 
@@ -147,12 +151,12 @@ Layout in the box (six-mirror build, 3 units per motor; the eight-mirror version
 
 **Lock-step, and what is shared**
 - STEP and DIR are on separate ESP32 pins, one pair per driver, not one shared wire. The firmware writes both STEP pins in one register write from one timer, so the edges are identical (set `TIE_STEP_PINS 1` and join both STEP inputs to GPIO 25 if you would rather have one physical wire). DIR is kept separate so a motor mounted at the opposite end can be reversed in firmware (`DIR_INVERT`) instead of re-soldering; check on the bench that both rings turn the same way in the room.
-- EN is shared on D5 (GPIO6) with one 10k pull-up to 3V3: both drivers must start, stop and fail off together, and a single pull-up keeps both off while the ESP32 boots.
+- EN is shared on D5 (GPIO6) with one 2.2k pull-up to 3V3 (each board's own 20k pull-down on EN makes 10k too weak): both drivers must start, stop and fail off together, and a single pull-up keeps both off while the ESP32 boots.
 - MS1 and MS2 are left open on both drivers, so both run 1/8 step. They are not wired to the ESP32. If you ever change one, change both, or the motors will run at different speeds.
 - All grounds join: ESP32 GND to each driver's logic GND, supply GND to each driver's power GND.
 
 **Open points, answered**
-- **Wire gauge:** 22 AWG for 24 V and GND (the 5 A fuse protects it, and the real draw is about 2 A with both motors at 1.2 to 1.5 A). 26 AWG for STEP, DIR, EN and 3V3. Keep the 3V3 and GND logic runs short and twisted with the signal where you can.
+- **Wire gauge:** 22 AWG for 24 V and GND (the 5 A fuse protects it, and the real draw is about 2 A with both motors at 1.2 to 1.3 A). 26 AWG for STEP, DIR, EN and 3V3. Keep the 3V3 and GND logic runs short and twisted with the signal where you can.
 - **Motor lead connector:** the Pi Hut's motor has a short cable with a small plug (listed as 4-pin, 2.54 mm pitch; check the listing photo and your cable before ordering). Plug the 0.5 m extension onto the motor, strip the other end and clamp it in the driver's screw terminal with ferrules (Adafruit's TMC2209 motor terminals are screws). That way no connector has to pass through the 14 mm grommet holes. Extension wire order may not match the driver, so find the two coil pairs with a multimeter (about 1.65 ohm within a pair, open between pairs) before connecting.
 - **Hall sensor:** left out of the build. D10 (GPIO9, half 1) and D7 (GPIO44, half 2) are reserved. These GPIOs have internal pull-ups, but add 10k to 3V3 if the sensor is open-collector. The firmware has only an empty `phaseCheck()` hook.
 - **Power-up order:** (1) with everything off, check coil pairs, wiring and that no wire touches another; (2) set the bench supply to 24 V with the current limit at 3 A, output off; (3) plug in USB so the ESP32 boots with drivers disabled; (4) switch the 24 V output on; (5) `enable 1`, then bring `rpm` up. Power down with `stop`, wait for the ring to stop, switch the 24 V off, then unplug USB.

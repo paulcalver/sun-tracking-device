@@ -117,7 +117,7 @@ text{font-size:13px;fill:#1d232a}
 <text x="252" y="363" text-anchor="end" class="s">D1 (GPIO2) DIR</text>
 <text x="252" y="388" text-anchor="end" class="s">D5 (GPIO6) EN</text>
 <text x="52" y="450" class="s">One STEP / DIR pair drives</text><text x="52" y="464" class="s">both motors (NUM_MOTORS 1)</text>
-<text x="351" y="441" text-anchor="middle" class="s">10k</text>
+<text x="351" y="441" text-anchor="middle" class="s">2.2k</text>
 <rect x="336" y="444" width="30" height="12" fill="#fff" stroke="#e08a1e" stroke-width="2"/>
 <text x="351" y="472" text-anchor="middle" class="s">pull-up</text>
 
@@ -127,7 +127,7 @@ text{font-size:13px;fill:#1d232a}
 <rect x="300" y="500" width="300" height="104" rx="6" class="box"/>
 <text x="310" y="520" class="b">Two motors in series</text>
 <text x="310" y="538" class="s">Same current through both. Set the driver's current</text>
-<text x="310" y="552" class="s">pot to about 1.5 A (motors are rated 1.68 A).</text>
+<text x="310" y="552" class="s">pot to Vref 0.99 V, 1.3 A (motors are rated 1.68 A).</text>
 <text x="310" y="570" class="s">Coil resistance doubles (about 3.3 ohm); fine at 24 V.</text>
 <text x="310" y="584" class="s">Joints A and B are made in the box (see notes).</text>
 <rect x="300" y="620" width="300" height="82" rx="6" class="box" stroke-dasharray="5 4"/>
@@ -144,7 +144,7 @@ text{font-size:13px;fill:#1d232a}
 <text x="42" y="790" class="s">Series wiring: motor 1 blue to 1A, red to joint A (with motor 2 blue); motor 2 red to 1B. Motor 1 green to 2A, black to joint B (with motor 2 green); motor 2 black to 2B.</text>
 <text x="42" y="806" class="s">Joints A and B are two small Wagos (or solder + heat shrink) in the box, so all four wires of each motor lead come back to the box. Never double wires into one driver terminal (that is parallel).</text>
 <text x="42" y="822" class="s">Check each coil pair first (about 1.65 ohm, blue/red and green/black). If the motors turn opposite ways, swap a coil's two wires on motor 2. Never unplug a motor with 24 V on.</text>
-<text x="42" y="838" class="s">EN has the 10k pull-up to 3V3 (essential with one supply). MS1/MS2 open = 1/8 step. Auto-start then runs the motors by itself. Six-mirror build: 3 units per motor.</text>
+<text x="42" y="838" class="s">EN has the 2.2k pull-up to 3V3 (essential with one supply). MS1/MS2 open = 1/8 step. Auto-start then runs the motors by itself. Six-mirror build: 3 units per motor.</text>
 <text x="42" y="854" class="s">Nothing here has been built or tested; check every pin label on your boards. A broken lead stops both motors, and one driver fault stops both.</text>
 <text x="42" y="874" class="b">Battery option: SmallRig VB99 (4S Li-ion, 99 Wh) on its 12 V barrel (regulated, 3 A max) into the panel DC socket</text>
 <text x="42" y="890" class="s">Meter the barrel polarity first (centre-positive is usual, not checked). The pair draws about 1.5 to 2 A, so keep accel modest. Add 470 uF 25 V+ across the Wago rails.</text>
