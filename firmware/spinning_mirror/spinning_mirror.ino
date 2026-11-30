@@ -51,8 +51,11 @@
 // CONFIGURATION  (everything you are likely to edit is in this block)
 // ----------------------------------------------------------------------------
 
-// Number of motors: 1 = 150 mm test rig, 2 = 100 mm wall piece, max 3.
-#define NUM_MOTORS 1
+// Number of motors at power-up: 1 = 150 mm test rig, 2 = 100 mm wall piece, max 3.
+// Change it while running with the serial command 'motors 1|2|3' (drivers must be
+// off); the control page has a 1 / 2 motor switch. Unused STEP/DIR pins sit idle.
+#define NUM_MOTORS 2
+#define MAX_MOTORS 3
 
 // Pins for the Seeed XIAO ESP32-S3 (D-number = GPIO in brackets).
 // STEP and DIR pins must be GPIO 0..31 (the fast register write used below).
@@ -135,7 +138,7 @@ constexpr uint16_t REMOTE_KEY = 0x5A3C;       // must equal the remote's key; no
 // the drivers are enabled (soft start from zero). Any serial command that
 // enables, stops or emergency-stops cancels a pending auto-start. 0 = motors
 // stay off until you send "enable 1" (the safe bench default).
-#define AUTOSTART 1
+#define AUTOSTART 0   // off for now: control from the UI page or serial
 constexpr uint32_t AUTOSTART_DELAY_MS = 5000;   // wait before the motors start
 // Equivalent serial line:
 //   jmode kick;jrange 20 81;jtime 0.5 1.5;jrev 1;accel 200;jitter 1
@@ -164,7 +167,7 @@ constexpr uint32_t ENABLE_SETTLE_MS = 200;
 // ----------------------------------------------------------------------------
 // Compile-time checks
 // ----------------------------------------------------------------------------
-static_assert(NUM_MOTORS >= 1 && NUM_MOTORS <= 3, "NUM_MOTORS must be 1..3");
+static_assert(NUM_MOTORS >= 1 && NUM_MOTORS <= MAX_MOTORS, "NUM_MOTORS must be 1..3");
 static_assert(MAX_SPINDLE_RPM / 60.0f * STEPS_PER_REV < (float)TICK_HZ / 2.5f,
               "Step rate at MAX_SPINDLE_RPM too high for TICK_HZ; raise TICK_HZ or lower MICROSTEPS");
 
@@ -174,9 +177,10 @@ static_assert(MAX_SPINDLE_RPM / 60.0f * STEPS_PER_REV < (float)TICK_HZ / 2.5f,
 static hw_timer_t *stepTimer = nullptr;
 static portMUX_TYPE stepMux = portMUX_INITIALIZER_UNLOCKED;
 
-static uint32_t stepMask[NUM_MOTORS];        // GPIO bit for each motor's STEP pin
-static volatile uint32_t phaseInc[NUM_MOTORS];  // accumulator increment per tick
-static uint32_t phaseAcc[NUM_MOTORS];        // touched by the ISR only
+static volatile uint8_t activeMotors = NUM_MOTORS;   // motors in use (runtime)
+static uint32_t stepMask[MAX_MOTORS];        // GPIO bit for each motor's STEP pin
+static volatile uint32_t phaseInc[MAX_MOTORS];  // accumulator increment per tick
+static uint32_t phaseAcc[MAX_MOTORS];        // touched by the ISR only
 static uint32_t pendingClear = 0;            // ISR only
 
 void ARDUINO_ISR_ATTR onStepTick() {
@@ -186,7 +190,8 @@ void ARDUINO_ISR_ATTR onStepTick() {
     pendingClear = 0;
   }
   uint32_t rise = 0;
-  for (int i = 0; i < NUM_MOTORS; i++) {
+  const int nAct = activeMotors;
+  for (int i = 0; i < nAct; i++) {
     uint32_t a = phaseAcc[i];
     uint32_t n = a + phaseInc[i];
     phaseAcc[i] = n;
@@ -211,6 +216,9 @@ static float  manualRpm    = 0.0f;            // magnitude set by "rpm"
 static int    dirSign      = 1;               // +1 / -1 as seen in the room
 static float  velRad       = 0.0f;            // current signed speed, rad/s
 static float  targetRad    = 0.0f;            // signed target, rad/s
+
+static bool   basicMode    = false;  // test mode: constant per-motor rpm, no jitter
+static float  basicRpm[MAX_MOTORS] = {60.0f, 60.0f, 60.0f};   // spindle rpm per motor
 
 static bool   jitterOn     = false;
 static float  jRpmLo       = JITTER_RPM_LO_DEFAULT;
@@ -293,17 +301,22 @@ static void applySpeed() {
   else if (velRad < -MAX_SPINDLE_RAD) velRad = -MAX_SPINDLE_RAD;
   float stepsPerSec = fabsf(velRad) / (2.0f * PI) * STEPS_PER_REV;
   bool forward = velRad >= 0.0f;
-  uint32_t inc[NUM_MOTORS];
-  bool dirLevel[NUM_MOTORS];
-  for (int i = 0; i < NUM_MOTORS; i++) {
-    float sps = stepsPerSec * MOTOR_SCALE[i];
+  float bmax = 0.0f;
+  for (int i = 0; i < activeMotors; i++) if (basicRpm[i] > bmax) bmax = basicRpm[i];
+  uint32_t inc[MAX_MOTORS];
+  bool dirLevel[MAX_MOTORS];
+  const int nAct = activeMotors;
+  for (int i = 0; i < nAct; i++) {
+    // basic mode: velRad follows the fastest motor, the others are scaled down to their rpm
+    float sc = basicMode ? (bmax > 0.0f ? basicRpm[i] / bmax : 0.0f) : MOTOR_SCALE[i];
+    float sps = stepsPerSec * sc;
     float f = sps * (4294967296.0f / (float)TICK_HZ);
     if (f > 2147483000.0f) f = 2147483000.0f;   // never above half the tick rate
     inc[i] = (uint32_t)f;
     dirLevel[i] = (forward != DIR_INVERT[i]);
   }
   portENTER_CRITICAL(&stepMux);
-  for (int i = 0; i < NUM_MOTORS; i++) {
+  for (int i = 0; i < nAct; i++) {
     digitalWrite(DIR_PIN[i], dirLevel[i] ? HIGH : LOW);
     phaseInc[i] = inc[i];
   }
@@ -359,6 +372,10 @@ static void rampStep() {
   // Choose the target.
   if (stopping) {
     targetRad = 0.0f;
+  } else if (basicMode) {
+    float bmax = 0.0f;
+    for (int i = 0; i < activeMotors; i++) if (basicRpm[i] > bmax) bmax = basicRpm[i];
+    targetRad = dirSign * bmax * RPM_TO_RAD;
   } else if (jitterOn) {
     if ((int32_t)(nowMs - jNextAt) >= 0) {
       pickJitterTarget();
@@ -443,15 +460,16 @@ static void cmdEstop() {
 
 static void printStatus() {
   Serial.printf("status en=%d stopping=%d motors=%d dir=%d rpm_set=%.1f rpm_now=%.1f rpm_target=%.1f "
-                "accel=%.0f jitter=%d jmode=%s jit=%.2f jtau=%.2f jrev=%d jrpm=%.0f..%.0f jtime=%.1f..%.1f"
+                "accel=%.0f jitter=%d jmode=%s jit=%.2f jtau=%.2f jrev=%d jrpm=%.0f..%.0f jtime=%.1f..%.1f basic=%d mrpm=%.0f,%.0f,%.0f"
 #if ENABLE_REMOTE_DIAL
                 " remote=%d remote_seen=%d remote_age_ms=%ld\n",
 #else
                 "\n",
 #endif
-                enabled, stopping, NUM_MOTORS, dirSign, manualRpm,
+                enabled, stopping, (int)activeMotors, dirSign, manualRpm,
                 velRad / RPM_TO_RAD, targetRad / RPM_TO_RAD, accelLimit,
-                jitterOn, JMODE_NAME[jMode], jSigma, jTau, jRev, jRpmLo, jRpmHi, jTMin, jTMax
+                jitterOn, JMODE_NAME[jMode], jSigma, jTau, jRev, jRpmLo, jRpmHi, jTMin, jTMax,
+                basicMode, basicRpm[0], basicRpm[1], basicRpm[2]
 #if ENABLE_REMOTE_DIAL
                 , remoteEnabled, remoteSeen, remoteSeen ? (long)(millis() - rxAtMs) : -1L
 #endif
@@ -467,6 +485,9 @@ static void printHelp() {
     "  estop             release drivers now, clear rpm and jitter\n"
     "  rpm <0..cap>      target speed magnitude (clamped to MAX_SPINDLE_RPM)\n"
     "  dir <1|-1|cw|ccw> direction (reversal ramps through zero)\n"
+    "  motors 1|2|3      number of motors driven (only while drivers are off)\n"
+    "  basic 0|1         test mode: each motor at its own constant rpm, no jitter\n"
+    "  mrpm <n> <rpm>    basic mode: spindle rpm of motor n (1..3); use mrpm all <rpm> for every motor\n"
     "  accel <rad/s2>    acceleration limit (5..300, default 100)\n"
     "  jitter 0|1        random speed shifts on/off\n"
     "  jrange <lo> <hi>  jitter speed range in rpm\n"
@@ -567,6 +588,30 @@ static void handleLine(char *line) {
     if (remoteEnabled) { speedEngaged = jitEngaged = false; remoteSeen = false; }   // re-baseline
     Serial.printf("ok remote %d\n", remoteEnabled);
 #endif
+  } else if (!strcmp(cmd, "basic")) {
+    if (!a1) { Serial.println("err basic needs 0 or 1"); return; }
+    basicMode = atoi(a1) != 0;
+    Serial.printf("ok basic %d\n", basicMode);
+  } else if (!strcmp(cmd, "mrpm")) {
+    if (!a1 || !a2) { Serial.println("err mrpm needs <motor 1..3|all> <rpm>"); return; }
+    float v = capRpm(atof(a2), nullptr);
+    if (v < 0.0f) v = 0.0f;
+    if (!strcasecmp(a1, "all")) { for (int i = 0; i < MAX_MOTORS; i++) basicRpm[i] = v; }
+    else {
+      int n = atoi(a1);
+      if (n < 1 || n > MAX_MOTORS) { Serial.println("err mrpm motor must be 1..3 or all"); return; }
+      basicRpm[n - 1] = v;
+    }
+    Serial.printf("ok mrpm %.0f\n", v);
+  } else if (!strcmp(cmd, "motors")) {
+    int n = a1 ? atoi(a1) : 0;
+    if (n < 1 || n > MAX_MOTORS) { Serial.printf("err motors needs 1..%d\n", MAX_MOTORS); return; }
+    if (enabled) { Serial.println("err motors: stop the drivers first"); return; }
+    portENTER_CRITICAL(&stepMux);
+    for (int i = 0; i < MAX_MOTORS; i++) phaseInc[i] = 0;
+    activeMotors = n;
+    portEXIT_CRITICAL(&stepMux);
+    Serial.printf("ok motors %d\n", n);
   } else if (!strcmp(cmd, "status")) {
     printStatus();
   } else if (!strcmp(cmd, "help") || !strcmp(cmd, "?")) {
@@ -655,7 +700,7 @@ void setup() {
   // USB CDC: wait briefly for the host so the boot banner is not lost.
   { uint32_t t0 = millis(); while (!Serial && millis() - t0 < 2000) delay(10); }
 
-  for (int i = 0; i < NUM_MOTORS; i++) {
+  for (int i = 0; i < MAX_MOTORS; i++) {
     pinMode(STEP_PIN[i], OUTPUT);
     digitalWrite(STEP_PIN[i], LOW);
     pinMode(DIR_PIN[i], OUTPUT);
@@ -697,7 +742,7 @@ void setup() {
 
   Serial.printf("spinning-mirror firmware ready; drivers DISABLED. Type 'help'.\n"
                 "speed cap MAX_SPINDLE_RPM=%.0f spindle rpm (%.0f steps/s), accel cap %.0f rad/s2, %d motor(s)\n",
-                MAX_SPINDLE_RPM, MAX_SPINDLE_RPM / 60.0f * STEPS_PER_REV, ACCEL_MAX, NUM_MOTORS);
+                MAX_SPINDLE_RPM, MAX_SPINDLE_RPM / 60.0f * STEPS_PER_REV, ACCEL_MAX, (int)activeMotors);
   printStatus();
 }
 

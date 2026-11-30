@@ -53,6 +53,11 @@
     <button id="bEstop" class="stop" disabled>Emergency stop</button>
     <span class="note">Emergency stop releases the motor at once; the ring then freewheels.</span>
   </div>
+  <div class="row" style="margin-top:10px">
+    <span>Motors</span>
+    <button id="n1" disabled>1 motor</button><button id="n2" class="on" disabled>2 motors</button>
+    <span class="note" id="nNote">Switch only while the drivers are off; both run in lock-step.</span>
+  </div>
 </div>
 
 <div class="card">
@@ -64,6 +69,19 @@
   </div>
   <canvas id="plot" width="860" height="140"></canvas>
   <div class="note">Last 20 s of speed (grey = target, orange = actual).</div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <b>Basic test mode</b>
+    <button id="basOff" class="on">Off</button><button id="basOn">On</button>
+    <span class="note">Each motor turns at its own constant speed (no jitter). Press Start to run. Direction and acceleration below still apply.</span>
+  </div>
+  <div id="basBox" hidden>
+    <div class="ctl"><label for="m1">Motor 1 (rpm)</label><input id="m1" type="range" min="0" max="300" step="1" value="60"><output id="m1V">60</output></div>
+    <div class="ctl" id="m2Row"><label for="m2">Motor 2 (rpm)</label><input id="m2" type="range" min="0" max="300" step="1" value="60"><output id="m2V">60</output></div>
+    <div class="row"><button id="mSame">Set all to motor 1 speed</button></div>
+  </div>
 </div>
 
 <div class="card">
@@ -165,7 +183,7 @@ function setConn(on) {
   $('conn').textContent = on ? 'connected' : 'not connected';
   $('conn').className = on ? 'ok' : 'bad';
   $('bConnect').textContent = on ? 'Disconnect' : 'Connect';
-  ['bStart','bStop','bEstop','bSend'].forEach(i => $(i).disabled = !on);
+  ['bStart','bStop','bEstop','bSend','n1','n2'].forEach(i => $(i).disabled = !on);
 }
 async function readLoop() {
   const dec = new TextDecoderStream(); port.readable.pipeTo(dec.writable).catch(() => {});
@@ -191,7 +209,7 @@ function handleLine(line) {
   if (m) { cap = +m[1]; setCap(); }
 }
 function setCap() {
-  ['rpm','jlo','jhi'].forEach(i => $(i).max = cap);
+  ['rpm','jlo','jhi','m1','m2'].forEach(i => $(i).max = cap);
   $('capNote').textContent = 'speed cap ' + cap + ' rpm (set in firmware)';
 }
 function onStatus(line) {
@@ -200,6 +218,7 @@ function onStatus(line) {
   $('sNow').textContent = now.toFixed(0); $('sTgt').textContent = tgt.toFixed(0);
   $('sEn').textContent = kv.en === '1' ? (kv.stopping === '1' ? 'stopping' : 'on') : 'off';
   $('sJit').textContent = kv.jitter === '1' ? kv.jmode : 'off';
+  setMotors(+kv.motors); $('m2Row').hidden = +kv.motors < 2;
   hist.push({ t: performance.now(), now, tgt });
   while (hist.length && performance.now() - hist[0].t > 20000) hist.shift();
   drawPlot();
@@ -208,12 +227,26 @@ function onStatus(line) {
     setSlider('rpm', kv.rpm_set); setSlider('accel', kv.accel); setSlider('jit', kv.jit); setSlider('jtau', kv.jtau);
     const [lo, hi] = kv.jrpm.split('..'); setSlider('jlo', lo); setSlider('jhi', hi);
     const [a, b] = kv.jtime.split('..'); setSlider('jtmin', a); setSlider('jtmax', b);
+    const mr = kv.mrpm.split(','); setSlider('m1', mr[0]); setSlider('m2', mr[1]); setBasic(kv.basic === '1');
     $('jrev').checked = kv.jrev === '1';
     setDir(+kv.dir); setJit(kv.jitter === '1'); setMode(kv.jmode);
   }
 }
 function setSlider(id, v) { $(id).value = v; $(id + 'V').textContent = fmt(id, +v); }
 const fmt = (id, v) => ({ jit: v.toFixed(2), jtau: v.toFixed(2), jtmin: v.toFixed(2), jtmax: v.toFixed(2) }[id] ?? String(Math.round(v)));
+
+function setMotors(n) { $('n1').classList.toggle('on', n === 1); $('n2').classList.toggle('on', n === 2); }
+function pickMotors(n) {
+  if (!$('sEn').textContent.startsWith('off')) { log('stop the drivers (Emergency stop) before changing the motor count'); return; }
+  send('motors ' + n);
+}
+$('n1').onclick = () => pickMotors(1);
+$('n2').onclick = () => pickMotors(2);
+
+function setBasic(on) { $('basOn').classList.toggle('on', on); $('basOff').classList.toggle('on', !on); $('basBox').hidden = !on; }
+$('basOn').onclick  = () => { setBasic(true);  send('basic 1'); };
+$('basOff').onclick = () => { setBasic(false); send('basic 0'); };
+$('mSame').onclick  = () => { setSlider('m2', $('m1').value); send('mrpm all ' + $('m1').value); };
 
 // ---- plot ----
 function drawPlot() {
@@ -236,6 +269,8 @@ function bindSlider(id, cmd, debounceMs = 80) {
     clearTimeout(t); t = setTimeout(() => send(cmd()), debounceMs);
   });
 }
+bindSlider('m1', () => 'mrpm 1 ' + $('m1').value);
+bindSlider('m2', () => 'mrpm 2 ' + $('m2').value);
 bindSlider('rpm',   () => 'rpm ' + $('rpm').value);
 bindSlider('accel', () => 'accel ' + $('accel').value);
 bindSlider('jit',   () => 'jit ' + $('jit').value);
@@ -274,6 +309,9 @@ const BUILTIN = {
   'Slow kicks, reversing':     { mode:'kick', lo:20, hi:90,  tmin:0.5, tmax:1.5, accel:150, rev:1 },
   'Fast slow-kicks':           { mode:'kick', lo:30, hi:120, tmin:0.3, tmax:0.9, accel:250, rev:1 },
   'Big kicks':       { mode:'kick', lo:40, hi:220, tmin:0.3, tmax:0.8, accel:300, rev:1 },
+  'CW only, big jumps':        { mode:'kick', lo:20, hi:200, tmin:1.5, tmax:4,   accel:300, rev:0, dir:1 },
+  'CW only, jumps + holds':    { mode:'kick', lo:15, hi:160, tmin:3,   tmax:8,   accel:300, rev:0, dir:1 },
+  'CW only, random levels':    { mode:'walk', lo:20, hi:220, tmin:1.5, tmax:5,   accel:300, rev:0, dir:1 },
   'Random targets':  { mode:'walk', lo:30, hi:250, tmin:0.5, tmax:1.5, accel:300, rev:0 },
 };
 const clampCap = v => Math.min(cap, Math.max(0, v));
@@ -296,6 +334,7 @@ function applyState(p) {
   setSlider('jlo', s.lo); setSlider('jhi', s.hi); setSlider('jtmin', s.tmin); setSlider('jtmax', s.tmax);
   $('jrev').checked = !!s.rev; setMode(s.mode); setJit(true);
   send(lineFor(s));
+  if (p.dir) { setDir(p.dir); send('dir ' + p.dir); }
 }
 function mkBtn(label, fn, cls) { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = fn; return b; }
 Object.keys(BUILTIN).forEach(n => $('builtin').appendChild(mkBtn(n, () => applyState(BUILTIN[n]))));
