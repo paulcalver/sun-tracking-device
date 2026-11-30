@@ -10,10 +10,10 @@ through it) and standard brackets in the middle (STD_X). Each bracket reuses the
 centre, that the channel slides into along the rail (the pocket is open at the right-hand side of every bracket and ends in a stop at the left
 bracket). Two small lips over the channel's top corners hold it in the pocket; no screws and no ties. The cut channel is slid in from the right
 through all the brackets before the clamp screws are tightened.
-The strip's 150 mm lead leaves the channel at the left end and is hidden as far as the rail's end: it passes through a notch in the left bracket's end stop,
-down a shaft and along a closed tunnel inside the arm, and leaves the arm's rear face at X = -87.5 (2.5 mm beyond the rail's left end), Z = 10, in free
-air. From there it hangs round the end of the rail (about 24 mm across) and enters the REAR (wall-side) T-slot at its open end, alongside the motor
-cables. That needs the back slot free: true for the desk variant (motor leads there); in the wall variant the standoff T-nuts fill it.
+The strip's 150 mm lead leaves the channel at the left end through a slot in the rear half of the left bracket's end stop (open at the top and rear),
+lies in an open groove along the arm top, and leaves the arm's rear face at X = -87.5 (2.5 mm beyond the rail's left end), Z about 4, in free air. A cable
+tie round the arm holds it. From there it hangs round the end of the rail (about 24 mm across) and enters the REAR (wall-side) T-slot at its open end,
+alongside the motor cables. That needs the back slot free: true for the desk variant (motor leads there); in the wall variant the standoff T-nuts fill it.
 The air span and the entry to the back slot are not modelled.
 The spot holder (led_spot_holder.py) is kept as it was.
 
@@ -71,12 +71,12 @@ LIP_OVER, LIP_T = 0.8, 0.4      # retaining lip: overhang over the channel's top
 LIP_GAP = 0.2                   # lip underside clear of the channel top
 LED_Z0 = 22.0                   # height of the pocket floor centre above the rail bottom (the pocket body then clears the L-key's path at the screw, Z = 10)
 TILT_DEG = 63.0                 # pocket floor angle up from horizontal; 63 aims the beam at the ring centre from the 58 mm arm (the earlier 38 mm arm needed 71; the brief said about 75)
-# bespoke left bracket: end stop with a lead notch, shaft and closed tunnel through the arm and plate (all x are local, the screw centre = 0)
+# bespoke end brackets: end stop with an open lead slot and an open groove along the arm (all x are local, the screw centre = 0)
 E_PL_X, E_ARM_X, E_BODY_X0 = (-18.0, 15.0), (-32.0, 15.0), -33.0   # plate, arm and body reach out to the left so the lead can turn in under the channel end
-E_ARM_T, E_TUN_BLOCK_X1 = 14.0, -22.0                             # the arm is 14 mm thick only from its outer end to this x (the tunnel, 3.5 high, sits at mid height, closed above and below); elsewhere it is 6 mm
+GRV_W, GRV_D = 4.4, 3.5                                             # open groove for the strip lead (two thin leads side by side): width and depth in the 6 mm arm; no roof, so nothing to bridge
 CH_END = -25.0                                                    # local x of the channel's left end (= global X -85) and of the end stop's inner face
-TUN_W, TUN_H, TUN_Z = 4.4, 3.5, 10.0                              # tunnel size (two thin leads side by side) and height; Z 10 is the slot centre
-TUN_X_SHAFT = -27.5                                                # x of the shaft and the run: 2.5 mm beyond the rail's end (global X -87.5), so the wires leave the arm in free air and drop round the end of the rail
+GRV_X = -27.5                                                      # x of the groove: 2.5 mm beyond the rail's end (global X -87.5), so the leads leave the arm in free air and drop round the end of the rail
+
 
 PHI = 90.0 - TILT_DEG
 YC = Y_F + ARM_L
@@ -111,10 +111,10 @@ def bracket():
 
 
 def bracket_left(closed=True):
-    """Bespoke end bracket (the left one; the right one is its mirror image): standard clamp and pocket, an end stop at the channel end and a hidden lead path to the rail's front slot.
+    """Bespoke end bracket (the left one; the right one is its mirror image): standard clamp and pocket, an end stop at the channel end and an open lead slot and groove out past the rail's end.
     closed=False leaves the end stop out, so the channel can be slid in through that end (the right bracket)."""
     plate = box(E_PL_X[0], E_PL_X[1], Y_F, Y_F + PL_T, 0, PL_H)
-    arm = box(E_ARM_X[0], E_ARM_X[1], Y_F + PL_T - 1.0, YC, 0, ARM_T).union(box(E_ARM_X[0], E_TUN_BLOCK_X1, Y_F + PL_T - 1.0, YC, 0, E_ARM_T))   # 6 mm slab, thick only round the tunnel, so the L-key can reach the screw
+    arm = box(E_ARM_X[0], E_ARM_X[1], Y_F + PL_T - 1.0, YC, 0, ARM_T)
     body = tilt(box(E_BODY_X0, BK_W / 2, -BY, BY, -60.0, WALL_H)).intersect(box(-60, 60, Y_F, YC + 60, 0, 80))
     b = plate.union(arm).union(body)
     px0 = CH_END if closed else E_BODY_X0 - 1.0
@@ -126,11 +126,9 @@ def bracket_left(closed=True):
     b = b.union(box(-KEY_RIB_L / 2, KEY_RIB_L / 2, Y_F - KEY_RIB_H, Y_F, SLOT_Z - KEY_RIB_W / 2, SLOT_Z + KEY_RIB_W / 2))
     b = b.cut(sp.tear_y(SCREW_D / 2, Y_F - KEY_RIB_H - 1, Y_F + PL_T + 1, 0, SLOT_Z))
     b = b.cut(sp.tear_y(SCREW_CB_D / 2, Y_F + PL_T - SCREW_CB_DEPTH, Y_F + PL_T + 1, 0, SLOT_Z))
-    # hidden lead path: notch in the end stop, vertical shaft, then a run back along -Y inside the arm; the wires leave the arm's rear face in free air beyond the rail end
-    zl, zh = TUN_Z - TUN_H / 2, TUN_Z + TUN_H / 2
-    b = b.cut(tilt(box(TUN_X_SHAFT - TUN_W / 2, CH_END + 0.01, -TUN_W / 2, TUN_W / 2, -1.0, 4.0)))
-    b = b.cut(box(TUN_X_SHAFT - TUN_W / 2, TUN_X_SHAFT + TUN_W / 2, YC - TUN_W / 2, YC + TUN_W / 2, zl, ZC0 + 1.0))
-    b = b.cut(box(TUN_X_SHAFT - TUN_W / 2, TUN_X_SHAFT + TUN_W / 2, Y_F + PL_T - 2.0, YC + TUN_W / 2, zl, zh))   # run back along -Y inside the arm, out of its rear face (beyond the rail's end) into free air
+    # open lead path (nothing is bridged): a slot through the rear half of the end stop, open at the top and the rear, then a groove along the arm top out of its rear face
+    b = b.cut(box(GRV_X - GRV_W / 2, CH_END, Y_F + PL_T - 2.0, YC + GRV_W / 2, ARM_T, ZC0 + 16.0))
+    b = b.cut(box(GRV_X - GRV_W / 2, GRV_X + GRV_W / 2, Y_F + PL_T - 2.0, YC + GRV_W / 2, ARM_T - GRV_D, ARM_T + 0.01))
     return b
 
 
@@ -211,10 +209,10 @@ def write_bom():
     k = len(BRACKET_X)
     rows = [("process", "item", "qty", "note"),
             ("print", "Strip bracket, standard, ASA-CF, as modelled (flat underside on the bed, no supports; teardrop screw holes)", len(STD_X), "middle supports at X = 175, 350, 525; the channel slides through the U pockets"),
-            ("print", "Strip bracket, end, left, ASA-CF, as modelled", 1, "end stop with a hidden lead tunnel in the arm; the wires leave in free air past the rail end and go round into the rear slot; plate X = -78 to -45"),
-            ("print", "Strip bracket, end, right (mirror image of the left, no end stop), ASA-CF, as modelled", 1, "the channel slides in through its open end; same size as the left, with the same tunnel for a lead from that end; plate X = 745 to 778"),
+            ("print", "Strip bracket, end, left, ASA-CF, as modelled", 1, "end stop with an open lead slot and groove in the arm (cable-tie it); the wires leave in free air past the rail end and go round into the rear slot; plate X = -78 to -45"),
+            ("print", "Strip bracket, end, right (mirror image of the left, no end stop), ASA-CF, as modelled", 1, "the channel slides in through its open end; same size as the left, with the same lead groove for a lead from that end; plate X = 745 to 778"),
             ("buy", "Black aluminium surface-mount LED profile with opal diffuser cover, 17 x 8 mm outside, 1 m", 1, "cut to 870 mm (X = -85 to 785); measure the real inner width and lips and set CH_WALL etc. in led_strip_bracket.py"),
-            ("buy", "24 V warm white 3000 K COB LED strip, 8 mm wide, 528 LEDs/m, 1 m with a 150 mm lead", 1, "cut to about 860 mm (X = -80 to 780) and stuck in the channel; the 150 mm lead leaves at the X = -85 end and is hidden in the left bracket"),
+            ("buy", "24 V warm white 3000 K COB LED strip, 8 mm wide, 528 LEDs/m, 1 m with a 150 mm lead", 1, "cut to about 860 mm (X = -80 to 780) and stuck in the channel; the 150 mm lead leaves at the X = -85 end and is laid in an open groove in the left bracket"),
             ("buy", "M5 slide-in T-nut for 2020", k, "front slot"),
             ("buy", "M5 x 8 socket cap screw", k, "head sits in the 10 mm counterbore")]
     with open(BOMF, "w", newline="") as f:
