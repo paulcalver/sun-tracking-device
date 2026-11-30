@@ -6,7 +6,7 @@ One 24 V warm-white COB strip fills the full 870 mm rail width (X = -85 to 785) 
 diffuser cover; profile drawing: 12 mm inner width, small clip grooves low on the outer sides). Printed ASA-CF brackets hold it out in front of the
 mirrors: a bespoke LEFT bracket that hides the strip lead, a RIGHT bracket that is its mirror image (same size, no end stop, so the channel slides in
 through it) and standard brackets in the middle (STD_X). Each bracket reuses the spot holder's clamp: a back plate on an M5 slide-in T-nut and an M5 x 8 screw in the rail's FRONT
-(viewer-side) slot, a key rib in the slot opening, and an arm about 38 mm forward. The arm ends in a U pocket, tilted 71 degrees up at the ring
+(viewer-side) slot, a key rib in the slot opening, and an arm 58 mm forward (room for an L-key at the screw). The arm ends in a U pocket, tilted 63 degrees up at the ring
 centre, that the channel slides into along the rail (the pocket is open at the right-hand side of every bracket and ends in a stop at the left
 bracket). Two small lips over the channel's top corners hold it in the pocket; no screws and no ties. The cut channel is slid in from the right
 through all the brackets before the clamp screws are tightened.
@@ -63,18 +63,17 @@ CH_CLR = 0.3                    # pocket clearance each side of the channel (pri
 PL_W, PL_T, PL_H = sp.PL_W, sp.PL_T, sp.PL_H     # clamp plate, as the spot holder
 SCREW_D, SCREW_CB_D, SCREW_CB_DEPTH = sp.SCREW_D, sp.SCREW_CB_D, sp.SCREW_CB_DEPTH
 KEY_RIB_L, KEY_RIB_W, KEY_RIB_H = sp.KEY_RIB_L, sp.KEY_RIB_W, sp.KEY_RIB_H
-ARM_L, ARM_W, ARM_T = 38.0, 16.0, 6.0
+ARM_L, ARM_W, ARM_T = 58.0, 16.0, 6.0     # arm reach 58 mm: the body starts about 44 mm in front of the screw head, room for a 4 mm L-key (short leg 25 mm) to turn the M5 screw
 BK_W = 24.0                     # bracket body length along the rail (the pocket runs through it)
 WALL = 2.0                      # pocket side wall
 BODY_EXTRA = 3.6                # body beyond the pocket walls on each side
 LIP_OVER, LIP_T = 0.8, 0.4      # retaining lip: overhang over the channel's top corners, and the vertical flat before its 45 degree underside
 LIP_GAP = 0.2                   # lip underside clear of the channel top
-LED_Z0 = 22.0                   # height of the pocket floor centre above the rail bottom: high enough that the tool window under the pocket stays below the pocket floor
-ACC_W, ACC_Z0, ACC_Z1 = 10.0, 6.0, 14.5   # tool window under the pocket, straight in line with the M5 screw (Z = 10): width and height range; lets a straight hex key reach the screw head from the front
-TILT_DEG = 71.0                 # pocket floor angle up from horizontal; 71 aims the beam at the ring centre (the brief said about 75)
+LED_Z0 = 22.0                   # height of the pocket floor centre above the rail bottom (the pocket body then clears the L-key's path at the screw, Z = 10)
+TILT_DEG = 63.0                 # pocket floor angle up from horizontal; 63 aims the beam at the ring centre from the 58 mm arm (the earlier 38 mm arm needed 71; the brief said about 75)
 # bespoke left bracket: end stop with a lead notch, shaft and closed tunnel through the arm and plate (all x are local, the screw centre = 0)
 E_PL_X, E_ARM_X, E_BODY_X0 = (-18.0, 15.0), (-32.0, 15.0), -33.0   # plate, arm and body reach out to the left so the lead can turn in under the channel end
-E_ARM_T = 14.0                                                    # arm thickness: the tunnel (3.5 high) sits at mid height, closed above and below
+E_ARM_T, E_TUN_BLOCK_X1 = 14.0, -22.0                             # the arm is 14 mm thick only from its outer end to this x (the tunnel, 3.5 high, sits at mid height, closed above and below); elsewhere it is 6 mm
 CH_END = -25.0                                                    # local x of the channel's left end (= global X -85) and of the end stop's inner face
 TUN_W, TUN_H, TUN_Z = 4.4, 3.5, 10.0                              # tunnel size (two thin leads side by side) and height; Z 10 is the slot centre
 TUN_X_SHAFT = -27.5                                                # x of the shaft and the run: 2.5 mm beyond the rail's end (global X -87.5), so the wires leave the arm in free air and drop round the end of the rail
@@ -104,7 +103,6 @@ def bracket():
         pts = [(sy * yw, zt), (sy * (yw - LIP_OVER), zt), (sy * (yw - LIP_OVER), zt - LIP_T), (sy * yw, zt - LIP_T - LIP_OVER)]
         lip = cq.Workplane("YZ", origin=(-BK_W / 2, 0, 0)).polyline(pts).close().extrude(BK_W)
         b = b.union(tilt(lip))
-    b = b.cut(box(-ACC_W / 2, ACC_W / 2, Y_F + PL_T, YC + BY + 15.0, ACC_Z0, ACC_Z1))          # tool window along the screw axis, under the pocket floor
     # clamp, as the spot holder: key rib in the slot opening, M5 through the plate with a recessed head
     b = b.union(box(-KEY_RIB_L / 2, KEY_RIB_L / 2, Y_F - KEY_RIB_H, Y_F, SLOT_Z - KEY_RIB_W / 2, SLOT_Z + KEY_RIB_W / 2))
     b = b.cut(sp.tear_y(SCREW_D / 2, Y_F - KEY_RIB_H - 1, Y_F + PL_T + 1, 0, SLOT_Z))
@@ -116,7 +114,7 @@ def bracket_left(closed=True):
     """Bespoke end bracket (the left one; the right one is its mirror image): standard clamp and pocket, an end stop at the channel end and a hidden lead path to the rail's front slot.
     closed=False leaves the end stop out, so the channel can be slid in through that end (the right bracket)."""
     plate = box(E_PL_X[0], E_PL_X[1], Y_F, Y_F + PL_T, 0, PL_H)
-    arm = box(E_ARM_X[0], E_ARM_X[1], Y_F + PL_T - 1.0, YC, 0, E_ARM_T)
+    arm = box(E_ARM_X[0], E_ARM_X[1], Y_F + PL_T - 1.0, YC, 0, ARM_T).union(box(E_ARM_X[0], E_TUN_BLOCK_X1, Y_F + PL_T - 1.0, YC, 0, E_ARM_T))   # 6 mm slab, thick only round the tunnel, so the L-key can reach the screw
     body = tilt(box(E_BODY_X0, BK_W / 2, -BY, BY, -60.0, WALL_H)).intersect(box(-60, 60, Y_F, YC + 60, 0, 80))
     b = plate.union(arm).union(body)
     px0 = CH_END if closed else E_BODY_X0 - 1.0
@@ -125,7 +123,6 @@ def bracket_left(closed=True):
         zt, yw = WALL_H, PW
         pts = [(sy * yw, zt), (sy * (yw - LIP_OVER), zt), (sy * (yw - LIP_OVER), zt - LIP_T), (sy * yw, zt - LIP_T - LIP_OVER)]
         b = b.union(tilt(cq.Workplane("YZ", origin=(CH_END, 0, 0)).polyline(pts).close().extrude(BK_W / 2 - CH_END)))
-    b = b.cut(box(-ACC_W / 2, ACC_W / 2, Y_F + PL_T, YC + BY + 15.0, ACC_Z0, ACC_Z1 + 1.0))      # tool window along the screw axis (the 14 mm arm is cut through here)
     b = b.union(box(-KEY_RIB_L / 2, KEY_RIB_L / 2, Y_F - KEY_RIB_H, Y_F, SLOT_Z - KEY_RIB_W / 2, SLOT_Z + KEY_RIB_W / 2))
     b = b.cut(sp.tear_y(SCREW_D / 2, Y_F - KEY_RIB_H - 1, Y_F + PL_T + 1, 0, SLOT_Z))
     b = b.cut(sp.tear_y(SCREW_CB_D / 2, Y_F + PL_T - SCREW_CB_DEPTH, Y_F + PL_T + 1, 0, SLOT_Z))
@@ -243,6 +240,36 @@ def run_check():
     LED = build_set()
     inside = [b for b in sm.clashes(LED, tol=0.5)]
     print("overlaps between channel/strip and brackets (a clearance fit should show none):", inside or "none")
+    # L-key at the clamp screw: a 4 mm key, short leg 25 mm along the screw axis, long leg 90 mm swung round the axis; report which swing angles are free
+    wr.build()
+    P0 = wr.all_parts([(0.0, 0.0)] * N)
+    allp = [(n, sh) for n, sh, *_ in P0 + build_set()]
+    h = Y_F + PL_T - SCREW_CB_DEPTH
+    for X, nm in ((STD_X[1], "middle bracket"), (LEFT_S, "left end bracket"), (RIGHT_S, "right end bracket")):
+        free = []
+        for ang in range(0, 360, 15):
+            short = cq.Solid.makeCylinder(2.0, 25.0, cq.Vector(X, h, SLOT_Z), cq.Vector(0, 1, 0))
+            d = (math.cos(math.radians(ang)), math.sin(math.radians(ang)))
+            long_ = cq.Solid.makeCylinder(2.0, 90.0, cq.Vector(X, h + 25.0, SLOT_Z), cq.Vector(d[0], 0, d[1]))
+            bad = False
+            for c in (short, long_):
+                bb = c.BoundingBox()
+                for n, sh in allp:
+                    t = sh.BoundingBox()
+                    if t.xmax < bb.xmin or t.xmin > bb.xmax or t.ymax < bb.ymin or t.ymin > bb.ymax or t.zmax < bb.zmin or t.zmin > bb.zmax:
+                        continue
+                    try:
+                        if sh.intersect(c).Volume() > 0.5:
+                            bad = True
+                            break
+                    except Exception:
+                        bad = True
+                        break
+                if bad:
+                    break
+            if not bad:
+                free.append(ang)
+        print(f"L-key at the {nm} (angle 0 = +X, 90 = up): free long-leg angles", free or "none")
     # the channel must not sit in the box screws or the bottom-slot cables: nothing of it is below Z = 0
     bb = sm._shape(channel_ph()[0]).BoundingBox()
     print(f"channel extent: Y {bb.ymin:.0f} to {bb.ymax:.0f}, Z {bb.zmin:.1f} to {bb.zmax:.1f} (rail front {Y_F:.0f}, bottom slot below Z = 0)")
