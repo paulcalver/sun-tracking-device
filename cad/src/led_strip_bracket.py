@@ -2,15 +2,18 @@
 """Bracket for a continuous LED strip bar in front of the 100 mm six-mirror wall piece (CadQuery). Draft: the aluminium LED channel has not been
 ordered, so its cross-section is a set of named constants (marked MEASURE) at the top.
 
-One 24 V warm-white COB strip (820 mm, X = -60 to 760) sits in a black aluminium surface-mount LED channel (17 x 8 mm, with an opal
-diffuser cover) that is held out in front of the mirrors by identical printed ASA-CF brackets, one under each spindle by default (BRACKET_X, 4 to 6 work).
-Each bracket reuses the spot holder's clamp: a back plate on an M5 slide-in T-nut and an M5 x 8 screw in the rail's FRONT (viewer-side) slot, a key
-rib in the slot opening, and an arm about 38 mm forward. The arm ends in a U pocket, tilted 71 degrees up at the ring centre, that the channel
-slides into from the end along the rail (the pocket is open at both ends of the bracket). Two small lips over the channel's top corners hold it in
-the pocket; no screws and no ties. A cut-to-length 1 m channel is slid through all the brackets before the clamp screws are tightened.
-The strip leads leave at the X = -60 end and run along the rail's front face in a groove across the back of each plate (below the slot opening,
-under the brackets), towards the electronics box. The front slot stays free apart from each bracket's T-nut. The spot holder (led_spot_holder.py) is
-kept as it was.
+One 24 V warm-white COB strip fills the full 870 mm rail width (X = -85 to 785) in a black aluminium surface-mount LED channel (17 x 8 mm, opal
+diffuser cover; profile drawing: 12 mm inner width, small clip grooves low on the outer sides). Printed ASA-CF brackets hold it out in front of the
+mirrors: a bespoke LEFT bracket that hides the strip lead, a RIGHT bracket that is its mirror image (same size, no end stop, so the channel slides in
+through it) and standard brackets in the middle (STD_X). Each bracket reuses the spot holder's clamp: a back plate on an M5 slide-in T-nut and an M5 x 8 screw in the rail's FRONT
+(viewer-side) slot, a key rib in the slot opening, and an arm about 38 mm forward. The arm ends in a U pocket, tilted 71 degrees up at the ring
+centre, that the channel slides into along the rail (the pocket is open at the right-hand side of every bracket and ends in a stop at the left
+bracket). Two small lips over the channel's top corners hold it in the pocket; no screws and no ties. The cut channel is slid in from the right
+through all the brackets before the clamp screws are tightened.
+The strip's 150 mm lead leaves the channel at the left end and is hidden: it passes through a notch in the left bracket's end stop, down a shaft and
+along a closed tunnel inside the arm and plate, and comes out of the plate's back face into the rail's front slot, 12 mm from the rail's left end.
+From there it runs out of the slot end and round to the bottom slot (with the motor cables) to the box; that last part is not modelled.
+The spot holder (led_spot_holder.py) is kept as it was.
 
 World frame, as the main script: wall plane Y = 0, viewer on +Y, X along the rail, rail bottom Z = 0.
 Usage (from the repo root):  python3 cad/src/led_strip_bracket.py [--check] [--up y|z]
@@ -41,15 +44,18 @@ PRINT_C = sm.PRINT_C
 Y_R, ZC_RING, N, PITCH = wr.Y_R, wr.ZC, wr.N, wr.PITCH
 Y_F = Y_R + 10.0                                  # rail front face
 SLOT_Z = 10.0
-BRACKET_X = tuple(k * PITCH for k in range(N))    # one bracket under each spindle; drop some for 4 to 5 (the channel spans up to about 280 mm unsupported)
+STD_X = (175.0, 350.0, 525.0)                      # standard supports in the middle (spans of 175 to 248 mm between brackets)
+LEFT_S = -60.0                                     # screw centre of the bespoke left bracket (its plate runs X = -78 to -45)
+RIGHT_S = 2 * 350.0 - LEFT_S                        # screw centre of the right bracket: the left one mirrored about the middle of the rail (X = 350), so the two ends match
+BRACKET_X = (LEFT_S,) + STD_X + (RIGHT_S,)
 # --- the channel: MEASURE when it arrives
 CH_W, CH_H = 17.0, 8.0          # chosen channel (black aluminium surface profile, opal cover): outside width and total height including the cover. MEASURE the real parts on arrival
-CH_WALL, CH_FLOOR = 1.2, 1.2    # MEASURE: channel side wall and floor thickness (only for the preview model)
+CH_WALL, CH_FLOOR = 2.5, 1.0    # from the profile drawing (17 outside, 12 inside): side wall 2.5 and floor about 1 mm (preview model only; MEASURE)
 CH_FLAT = False                 # True for a plain flat-back bar instead of a U channel: a flat bar CH_W wide and FLAT_T thick (strip stuck on it)
 FLAT_T = 3.0                    # MEASURE (flat variant): bar thickness
 STRIP_W, STRIP_T = 8.0, 0.4     # COB strip width and thickness (preview model only)
-CH_X0, CH_L = -60.0, 820.0      # channel cut length and start: X = -60 to 760 (to be cut from the 1 m length)
-STRIP_X0, STRIP_X1 = -55.0, 755.0   # the COB strip inside the channel, 5 mm short at each end; its 150 mm lead leaves at the X = -60 end
+CH_X0, CH_L = -85.0, 870.0      # channel cut length and start: the full rail width, X = -85 to 785 (cut from the 1 m length)
+STRIP_X0, STRIP_X1 = -80.0, 780.0   # the COB strip inside the channel, 5 mm short at each end; its 150 mm lead leaves at the left (X = -85) end
 CH_CLR = 0.3                    # pocket clearance each side of the channel (printed pocket; the channel slides through it)
 # --- bracket
 PL_W, PL_T, PL_H = sp.PL_W, sp.PL_T, sp.PL_H     # clamp plate, as the spot holder
@@ -61,9 +67,15 @@ WALL = 2.0                      # pocket side wall
 BODY_EXTRA = 3.6                # body beyond the pocket walls on each side
 LIP_OVER, LIP_T = 0.8, 0.4      # retaining lip: overhang over the channel's top corners, and the vertical flat before its 45 degree underside
 LIP_GAP = 0.2                   # lip underside clear of the channel top
-LED_Z0 = 14.0                   # height of the pocket floor centre above the rail bottom
+LED_Z0 = 22.0                   # height of the pocket floor centre above the rail bottom: high enough that the tool window under the pocket stays below the pocket floor
+ACC_W, ACC_Z0, ACC_Z1 = 10.0, 6.0, 14.5   # tool window under the pocket, straight in line with the M5 screw (Z = 10): width and height range; lets a straight hex key reach the screw head from the front
 TILT_DEG = 71.0                 # pocket floor angle up from horizontal; 71 aims the beam at the ring centre (the brief said about 75)
-WIRE_W, WIRE_Z0, WIRE_Z1, WIRE_DEPTH = 5.0, 1.2, 6.4, 1.6   # groove across the plate back for the strip leads (two 22 AWG), below the slot opening
+# bespoke left bracket: end stop with a lead notch, shaft and closed tunnel through the arm and plate (all x are local, the screw centre = 0)
+E_PL_X, E_ARM_X, E_BODY_X0 = (-18.0, 15.0), (-32.0, 15.0), -33.0   # plate, arm and body reach out to the left so the lead can turn in under the channel end
+E_ARM_T = 14.0                                                    # arm thickness: the tunnel (3.5 high) sits at mid height, closed above and below
+CH_END = -25.0                                                    # local x of the channel's left end (= global X -85) and of the end stop's inner face
+TUN_W, TUN_H, TUN_Z = 4.4, 3.5, 10.0                              # tunnel size (two thin leads side by side) and height; Z 10 is the slot centre
+TUN_X_SHAFT, TUN_X_RUN = -27.5, -12.5                              # shaft x (in the end stop), and x of the run through the plate (clear of the key rib at +-7)
 
 PHI = 90.0 - TILT_DEG
 YC = Y_F + ARM_L
@@ -90,12 +102,42 @@ def bracket():
         pts = [(sy * yw, zt), (sy * (yw - LIP_OVER), zt), (sy * (yw - LIP_OVER), zt - LIP_T), (sy * yw, zt - LIP_T - LIP_OVER)]
         lip = cq.Workplane("YZ", origin=(-BK_W / 2, 0, 0)).polyline(pts).close().extrude(BK_W)
         b = b.union(tilt(lip))
-    # clamp, as the spot holder: key rib in the slot opening, M5 through the plate with a recessed head, strip-lead groove across the back
+    b = b.cut(box(-ACC_W / 2, ACC_W / 2, Y_F + PL_T, YC + BY + 15.0, ACC_Z0, ACC_Z1))          # tool window along the screw axis, under the pocket floor
+    # clamp, as the spot holder: key rib in the slot opening, M5 through the plate with a recessed head
     b = b.union(box(-KEY_RIB_L / 2, KEY_RIB_L / 2, Y_F - KEY_RIB_H, Y_F, SLOT_Z - KEY_RIB_W / 2, SLOT_Z + KEY_RIB_W / 2))
     b = b.cut(sp.tear_y(SCREW_D / 2, Y_F - KEY_RIB_H - 1, Y_F + PL_T + 1, 0, SLOT_Z))
     b = b.cut(sp.tear_y(SCREW_CB_D / 2, Y_F + PL_T - SCREW_CB_DEPTH, Y_F + PL_T + 1, 0, SLOT_Z))
-    b = b.cut(box(-PL_W / 2 - 1, PL_W / 2 + 1, Y_F - 0.01, Y_F + WIRE_DEPTH, WIRE_Z0, WIRE_Z1))
     return b
+
+
+def bracket_left(closed=True):
+    """Bespoke end bracket (the left one; the right one is its mirror image): standard clamp and pocket, an end stop at the channel end and a hidden lead path to the rail's front slot.
+    closed=False leaves the end stop out, so the channel can be slid in through that end (the right bracket)."""
+    plate = box(E_PL_X[0], E_PL_X[1], Y_F, Y_F + PL_T, 0, PL_H)
+    arm = box(E_ARM_X[0], E_ARM_X[1], Y_F + PL_T - 1.0, YC, 0, E_ARM_T)
+    body = tilt(box(E_BODY_X0, BK_W / 2, -BY, BY, -60.0, WALL_H)).intersect(box(-60, 60, Y_F, YC + 60, 0, 80))
+    b = plate.union(arm).union(body)
+    px0 = CH_END if closed else E_BODY_X0 - 1.0
+    b = b.cut(tilt(box(px0, BK_W, -PW, PW, 0.0, WALL_H + 1.0)))                          # pocket from the end stop (or through the end, for the right bracket) to the open inner side
+    for sy in (-1, 1):
+        zt, yw = WALL_H, PW
+        pts = [(sy * yw, zt), (sy * (yw - LIP_OVER), zt), (sy * (yw - LIP_OVER), zt - LIP_T), (sy * yw, zt - LIP_T - LIP_OVER)]
+        b = b.union(tilt(cq.Workplane("YZ", origin=(CH_END, 0, 0)).polyline(pts).close().extrude(BK_W / 2 - CH_END)))
+    b = b.cut(box(-ACC_W / 2, ACC_W / 2, Y_F + PL_T, YC + BY + 15.0, ACC_Z0, ACC_Z1 + 1.0))      # tool window along the screw axis (the 14 mm arm is cut through here)
+    b = b.union(box(-KEY_RIB_L / 2, KEY_RIB_L / 2, Y_F - KEY_RIB_H, Y_F, SLOT_Z - KEY_RIB_W / 2, SLOT_Z + KEY_RIB_W / 2))
+    b = b.cut(sp.tear_y(SCREW_D / 2, Y_F - KEY_RIB_H - 1, Y_F + PL_T + 1, 0, SLOT_Z))
+    b = b.cut(sp.tear_y(SCREW_CB_D / 2, Y_F + PL_T - SCREW_CB_DEPTH, Y_F + PL_T + 1, 0, SLOT_Z))
+    # hidden lead path: notch in the end stop, vertical shaft, a run along +X under the pocket, then straight through the plate into the front slot
+    zl, zh = TUN_Z - TUN_H / 2, TUN_Z + TUN_H / 2
+    b = b.cut(tilt(box(TUN_X_SHAFT - TUN_W / 2, CH_END + 0.01, -TUN_W / 2, TUN_W / 2, -1.0, 4.0)))
+    b = b.cut(box(TUN_X_SHAFT - TUN_W / 2, TUN_X_SHAFT + TUN_W / 2, YC - TUN_W / 2, YC + TUN_W / 2, zl, ZC0 + 1.0))
+    b = b.cut(box(TUN_X_SHAFT - TUN_W / 2, TUN_X_RUN + TUN_W / 2, YC - TUN_W / 2, YC + TUN_W / 2, zl, zh))
+    b = b.cut(box(TUN_X_RUN - TUN_W / 2, TUN_X_RUN + TUN_W / 2, Y_F - KEY_RIB_H - 1.0, YC + TUN_W / 2, zl, zh))
+    return b
+
+
+def bracket_right():
+    return bracket_left(closed=False).mirror("YZ")
 
 
 def channel_ph():
@@ -116,7 +158,9 @@ def strip_ph(top):
 
 def build_set():
     parts = []
-    for x in BRACKET_X:
+    parts.append(("print_strip_bracket_left", sm._shape(bracket_left().translate((LEFT_S, 0, 0))), PRINT_C, "led", "print"))
+    parts.append(("print_strip_bracket_right", sm._shape(bracket_right().translate((RIGHT_S, 0, 0))), PRINT_C, "led", "print"))
+    for x in STD_X:
         parts.append((f"print_strip_bracket_{int(x)}", sm._shape(bracket().translate((x, 0, 0))), PRINT_C, "led", "print"))
     ch, top = channel_ph()
     parts.append(("placeholder_led_channel", sm._shape(ch), "#b8bec6", "led", "purchase"))
@@ -130,7 +174,7 @@ def report():
     miss = p0[0] + d[0] / d[1] * (ZC_RING - p0[1]) - Y_R
     ang = lambda z, y: math.degrees(math.atan2(z - p0[1], p0[0] - y))
     lo, hi = ang(ZC_RING - wr.R_OUT, Y_R), ang(ZC_RING + wr.R_OUT, Y_R)
-    print(f"Bracket: arm {ARM_L:.0f} mm, pocket floor {TILT_DEG:.0f} deg, channel centre at Y {p0[0]:.1f} (rail front {Y_F:.0f}), Z {p0[1]:.1f}; {len(BRACKET_X)} brackets")
+    print(f"Bracket: arm {ARM_L:.0f} mm, pocket floor {TILT_DEG:.0f} deg, channel centre at Y {p0[0]:.1f} (rail front {Y_F:.0f}), Z {p0[1]:.1f}; {len(BRACKET_X)} brackets (left and right ends mirrored, {len(STD_X)} standard), strip {STRIP_X1 - STRIP_X0:.0f} mm in a {CH_L:.0f} mm channel")
     print(f"  beam axis passes the ring centre height {abs(miss):.1f} mm {'in front of' if miss > 0 else 'behind'} the ring centre; "
           f"the ring spans {lo:.0f} to {hi:.0f} degrees above horizontal from the strip (axis {TILT_DEG:.0f}), so it sits within about {max(abs(lo - TILT_DEG), abs(hi - TILT_DEG)):.0f} deg of the axis: well inside a 120 deg COB beam")
     print(f"  pocket {2 * PW:.1f} wide x {WALL_H:.1f} high for a {CH_W:.0f} x {CH_T:.0f} channel; bracket {BK_W:.0f} mm long; "
@@ -156,6 +200,8 @@ def export_all(yup):
         if proc == "print":
             u.write_step(nm, print_oriented(ready if ready is not None else s), PARTS / "print_ready" / f"{nm}.step")
     put("print_strip_bracket", sm._shape(bracket()))
+    put("print_strip_bracket_left", sm._shape(bracket_left()))
+    put("print_strip_bracket_right", sm._shape(bracket_right()))
     ch, top = channel_ph()
     put("placeholder_led_channel", sm._shape(ch))
     put("placeholder_cob_strip", sm._shape(strip_ph(top)))
@@ -166,9 +212,11 @@ def write_bom():
     BOMF.parent.mkdir(parents=True, exist_ok=True)
     k = len(BRACKET_X)
     rows = [("process", "item", "qty", "note"),
-            ("print", "Strip bracket, ASA-CF, as modelled (flat underside on the bed, no supports; teardrop screw holes)", k, "one per spindle X on the rail's front slot; the channel slides through the U pockets"),
-            ("buy", "Black aluminium surface-mount LED profile with opal diffuser cover, 17 x 8 mm outside, 1 m", 1, "cut to 820 mm (X = -60 to 760); measure the real inner width and lips and set CH_WALL etc. in led_strip_bracket.py"),
-            ("buy", "24 V warm white 3000 K COB LED strip, 8 mm wide, 528 LEDs/m, 1 m with a 150 mm lead", 1, "cut to about 810 mm and stuck in the channel; the lead leaves at the X = -60 end"),
+            ("print", "Strip bracket, standard, ASA-CF, as modelled (flat underside on the bed, no supports; teardrop screw holes)", len(STD_X), "middle supports at X = 175, 350, 525; the channel slides through the U pockets"),
+            ("print", "Strip bracket, end, left, ASA-CF, as modelled", 1, "end stop with a hidden lead tunnel through the arm into the front slot; plate X = -78 to -45"),
+            ("print", "Strip bracket, end, right (mirror image of the left, no end stop), ASA-CF, as modelled", 1, "the channel slides in through its open end; same size as the left, with the same tunnel for a lead from that end; plate X = 745 to 778"),
+            ("buy", "Black aluminium surface-mount LED profile with opal diffuser cover, 17 x 8 mm outside, 1 m", 1, "cut to 870 mm (X = -85 to 785); measure the real inner width and lips and set CH_WALL etc. in led_strip_bracket.py"),
+            ("buy", "24 V warm white 3000 K COB LED strip, 8 mm wide, 528 LEDs/m, 1 m with a 150 mm lead", 1, "cut to about 860 mm (X = -80 to 780) and stuck in the channel; the 150 mm lead leaves at the X = -85 end and is hidden in the left bracket"),
             ("buy", "M5 slide-in T-nut for 2020", k, "front slot"),
             ("buy", "M5 x 8 socket cap screw", k, "head sits in the 10 mm counterbore")]
     with open(BOMF, "w", newline="") as f:
@@ -178,7 +226,7 @@ def write_bom():
 
 def run_check():
     report()
-    print("printed part is a single solid:", len(sm._shape(bracket()).Solids()) == 1)
+    print("printed parts are single solids (standard, left, right):", len(sm._shape(bracket()).Solids()) == 1, len(sm._shape(bracket_left()).Solids()) == 1, len(sm._shape(bracket_right()).Solids()) == 1)
     wr.build()
     total = 0
     for seed in range(3):
@@ -219,10 +267,10 @@ def main():
         if grp == "led" or nm.startswith("r1_rail"):
             root.add(s.rotate((0, 0, 0), (1, 0, 0), -90) if a.up == "y" else s, name=nm, color=sm.cqc(col))
     root.save(str(OUTD / "led-strip-bracket-assembly.step"))
-    sm.render(P, IMG / "overview.png", [(12, 64, "LED strip bar on the rail's front slot")], box_=(-100, 800, 0, 160, -10, 260), zoom=1.6,
+    sm.render(P, IMG / "overview.png", [(12, 64, "LED strip bar on the rail's front slot")], box_=(-110, 810, 0, 160, -10, 260), zoom=1.6,
               only=("r1_rail", "print_strip", "placeholder_led", "placeholder_cob", "print_spindle_block", "r1u"))
-    sm.render(P, IMG / "bracket-closeup.png", [(22, 55, "Bracket, channel and strip under unit 1"), (0, 180, "Side view: pocket tilted at the ring centre")],
-              box_=(-45, 45, 50, 150, -5, 60), zoom=1.1, only=("r1_rail", "print_strip_bracket_0", "placeholder_led", "placeholder_cob"))
+    sm.render(P, IMG / "bracket-closeup.png", [(24, 35, "Bespoke left bracket at the rail's left end"), (0, 180, "Side view: pocket tilted at the ring centre")],
+              box_=(-100, 0, 50, 150, -5, 60), zoom=1.1, only=("r1_rail", "print_strip_bracket_left", "placeholder_led", "placeholder_cob"))
     print("Wrote", OUTD / "led-strip-bracket-assembly.step", "and previews in", IMG)
 
 

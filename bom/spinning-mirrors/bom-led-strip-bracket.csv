@@ -1,6 +1,8 @@
 process,item,qty,note
-print,"Strip bracket, ASA-CF, as modelled (flat underside on the bed, no supports; teardrop screw holes)",6,one per spindle X on the rail's front slot; the channel slides through the U pockets
-buy,"Black aluminium surface-mount LED profile with opal diffuser cover, 17 x 8 mm outside, 1 m",1,cut to 820 mm (X = -60 to 760); measure the real inner width and lips and set CH_WALL etc. in led_strip_bracket.py
-buy,"24 V warm white 3000 K COB LED strip, 8 mm wide, 528 LEDs/m, 1 m with a 150 mm lead",1,cut to about 810 mm and stuck in the channel; the lead leaves at the X = -60 end
-buy,M5 slide-in T-nut for 2020,6,front slot
-buy,M5 x 8 socket cap screw,6,head sits in the 10 mm counterbore
+print,"Strip bracket, standard, ASA-CF, as modelled (flat underside on the bed, no supports; teardrop screw holes)",3,"middle supports at X = 175, 350, 525; the channel slides through the U pockets"
+print,"Strip bracket, end, left, ASA-CF, as modelled",1,end stop with a hidden lead tunnel through the arm into the front slot; plate X = -78 to -45
+print,"Strip bracket, end, right (mirror image of the left, no end stop), ASA-CF, as modelled",1,"the channel slides in through its open end; same size as the left, with the same tunnel for a lead from that end; plate X = 745 to 778"
+buy,"Black aluminium surface-mount LED profile with opal diffuser cover, 17 x 8 mm outside, 1 m",1,cut to 870 mm (X = -85 to 785); measure the real inner width and lips and set CH_WALL etc. in led_strip_bracket.py
+buy,"24 V warm white 3000 K COB LED strip, 8 mm wide, 528 LEDs/m, 1 m with a 150 mm lead",1,cut to about 860 mm (X = -80 to 780) and stuck in the channel; the 150 mm lead leaves at the X = -85 end and is hidden in the left bracket
+buy,M5 slide-in T-nut for 2020,5,front slot
+buy,M5 x 8 socket cap screw,5,head sits in the 10 mm counterbore
