@@ -10,9 +10,11 @@ through it) and standard brackets in the middle (STD_X). Each bracket reuses the
 centre, that the channel slides into along the rail (the pocket is open at the right-hand side of every bracket and ends in a stop at the left
 bracket). Two small lips over the channel's top corners hold it in the pocket; no screws and no ties. The cut channel is slid in from the right
 through all the brackets before the clamp screws are tightened.
-The strip's 150 mm lead leaves the channel at the left end and is hidden: it passes through a notch in the left bracket's end stop, down a shaft and
-along a closed tunnel inside the arm and plate, and comes out of the plate's back face into the rail's front slot, 12 mm from the rail's left end.
-From there it runs out of the slot end and round to the bottom slot (with the motor cables) to the box; that last part is not modelled.
+The strip's 150 mm lead leaves the channel at the left end and is hidden as far as the rail's end: it passes through a notch in the left bracket's end stop,
+down a shaft and along a closed tunnel inside the arm, and leaves the arm's rear face at X = -87.5 (2.5 mm beyond the rail's left end), Z = 10, in free
+air. From there it hangs round the end of the rail (about 24 mm across) and enters the REAR (wall-side) T-slot at its open end, alongside the motor
+cables. That needs the back slot free: true for the desk variant (motor leads there); in the wall variant the standoff T-nuts fill it.
+The air span and the entry to the back slot are not modelled.
 The spot holder (led_spot_holder.py) is kept as it was.
 
 World frame, as the main script: wall plane Y = 0, viewer on +Y, X along the rail, rail bottom Z = 0.
@@ -75,7 +77,7 @@ E_PL_X, E_ARM_X, E_BODY_X0 = (-18.0, 15.0), (-32.0, 15.0), -33.0   # plate, arm 
 E_ARM_T = 14.0                                                    # arm thickness: the tunnel (3.5 high) sits at mid height, closed above and below
 CH_END = -25.0                                                    # local x of the channel's left end (= global X -85) and of the end stop's inner face
 TUN_W, TUN_H, TUN_Z = 4.4, 3.5, 10.0                              # tunnel size (two thin leads side by side) and height; Z 10 is the slot centre
-TUN_X_SHAFT, TUN_X_RUN = -27.5, -12.5                              # shaft x (in the end stop), and x of the run through the plate (clear of the key rib at +-7)
+TUN_X_SHAFT = -27.5                                                # x of the shaft and the run: 2.5 mm beyond the rail's end (global X -87.5), so the wires leave the arm in free air and drop round the end of the rail
 
 PHI = 90.0 - TILT_DEG
 YC = Y_F + ARM_L
@@ -127,12 +129,11 @@ def bracket_left(closed=True):
     b = b.union(box(-KEY_RIB_L / 2, KEY_RIB_L / 2, Y_F - KEY_RIB_H, Y_F, SLOT_Z - KEY_RIB_W / 2, SLOT_Z + KEY_RIB_W / 2))
     b = b.cut(sp.tear_y(SCREW_D / 2, Y_F - KEY_RIB_H - 1, Y_F + PL_T + 1, 0, SLOT_Z))
     b = b.cut(sp.tear_y(SCREW_CB_D / 2, Y_F + PL_T - SCREW_CB_DEPTH, Y_F + PL_T + 1, 0, SLOT_Z))
-    # hidden lead path: notch in the end stop, vertical shaft, a run along +X under the pocket, then straight through the plate into the front slot
+    # hidden lead path: notch in the end stop, vertical shaft, then a run back along -Y inside the arm; the wires leave the arm's rear face in free air beyond the rail end
     zl, zh = TUN_Z - TUN_H / 2, TUN_Z + TUN_H / 2
     b = b.cut(tilt(box(TUN_X_SHAFT - TUN_W / 2, CH_END + 0.01, -TUN_W / 2, TUN_W / 2, -1.0, 4.0)))
     b = b.cut(box(TUN_X_SHAFT - TUN_W / 2, TUN_X_SHAFT + TUN_W / 2, YC - TUN_W / 2, YC + TUN_W / 2, zl, ZC0 + 1.0))
-    b = b.cut(box(TUN_X_SHAFT - TUN_W / 2, TUN_X_RUN + TUN_W / 2, YC - TUN_W / 2, YC + TUN_W / 2, zl, zh))
-    b = b.cut(box(TUN_X_RUN - TUN_W / 2, TUN_X_RUN + TUN_W / 2, Y_F - KEY_RIB_H - 1.0, YC + TUN_W / 2, zl, zh))
+    b = b.cut(box(TUN_X_SHAFT - TUN_W / 2, TUN_X_SHAFT + TUN_W / 2, Y_F + PL_T - 2.0, YC + TUN_W / 2, zl, zh))   # run back along -Y inside the arm, out of its rear face (beyond the rail's end) into free air
     return b
 
 
@@ -213,7 +214,7 @@ def write_bom():
     k = len(BRACKET_X)
     rows = [("process", "item", "qty", "note"),
             ("print", "Strip bracket, standard, ASA-CF, as modelled (flat underside on the bed, no supports; teardrop screw holes)", len(STD_X), "middle supports at X = 175, 350, 525; the channel slides through the U pockets"),
-            ("print", "Strip bracket, end, left, ASA-CF, as modelled", 1, "end stop with a hidden lead tunnel through the arm into the front slot; plate X = -78 to -45"),
+            ("print", "Strip bracket, end, left, ASA-CF, as modelled", 1, "end stop with a hidden lead tunnel in the arm; the wires leave in free air past the rail end and go round into the rear slot; plate X = -78 to -45"),
             ("print", "Strip bracket, end, right (mirror image of the left, no end stop), ASA-CF, as modelled", 1, "the channel slides in through its open end; same size as the left, with the same tunnel for a lead from that end; plate X = 745 to 778"),
             ("buy", "Black aluminium surface-mount LED profile with opal diffuser cover, 17 x 8 mm outside, 1 m", 1, "cut to 870 mm (X = -85 to 785); measure the real inner width and lips and set CH_WALL etc. in led_strip_bracket.py"),
             ("buy", "24 V warm white 3000 K COB LED strip, 8 mm wide, 528 LEDs/m, 1 m with a 150 mm lead", 1, "cut to about 860 mm (X = -80 to 780) and stuck in the channel; the 150 mm lead leaves at the X = -85 end and is hidden in the left bracket"),
