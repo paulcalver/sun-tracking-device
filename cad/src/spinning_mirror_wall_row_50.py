@@ -53,7 +53,8 @@ NM = N // 2 if DUAL else N                     # units driven by each motor
 MOTORS = 2 if DUAL else ROWS                   # one NEMA 17 per row, or one at each end of the single rail
 ROW_PITCH = 300.0 if M100 else 200.0           # vertical distance between rails (ring top is 150 / 216 above its rail bottom)
 PITCH = 140.0 if M100 else 80.0                # centre distance, set by a 320 mm (100 mm mirrors) or 200 mm (50 mm) GT2 loop on 20-tooth pulleys (pitch dia 12.73)
-Y_R = 70.0 if M100 else 45.0                   # spindle line and rail centre, out from the wall
+WALL_EXTRA = 20.0 if M100 and not DESK else 0.0   # 100 mm wall piece: the standoffs are 20 mm longer than the first design (more room between the tumbling rings and the wall)
+Y_R = (70.0 + WALL_EXTRA) if M100 else 45.0    # spindle line and rail centre, out from the wall
 RAIL_TOP = 20.0                                # 2020 extrusion, Z 0..20
 XS = [i * PITCH for i in range(N)]
 X_MOTOR = -PITCH
@@ -70,7 +71,7 @@ BRG_S = (8.0, 22.0, 7.0) if M100 else (5.0, 16.0, 5.0)
 BRG_S_NAME, BRG_H_NAME = ("608zz", "684zz") if M100 else ("625zz", "683zz")
 BLK_X, BLK_Y, BLK_H = (27.0, 15.0, 32.0) if M100 else (20.0, 15.0, 22.0)   # half length along the rail, half width, height
 BLK_Z1 = RAIL_TOP + BLK_H                      # 42 (52)
-SO_SEAT = 15.0 if M100 else 10.0                # standoff screw head seat, mm from the wall: 100 mm 15, so an M5 x 50 reaches the back-slot T-nut (arm 60 mm long) and stops about 1 mm short of the slot floor
+SO_SEAT = (15.0 + WALL_EXTRA) if M100 else 10.0                # standoff screw head seat, mm from the wall: 100 mm 15 + the 20 mm of extra arm (35 on the wall piece), so an M5 x 50 still reaches the back-slot T-nut and stops about 1 mm short of the slot floor
 CB_DEPTH = 2.0 if M100 else 3.0                # screw-head counterbore depth from the block / bracket top: 100 mm 2 mm, so an M5 x 35 tip stops about 1 mm short of the rail slot floor (20 series: lip 1.8, 6.1 deep)
 TNUT_X = 20.0 if M100 else 15.5                # M5 T-nut holes
 SPIN_D = 8.0 if M100 else 5.0                  # spindle rod
@@ -298,16 +299,29 @@ def rail():
     return r
 
 
+def tear_y(r, y0, y1, x, z):
+    """Hole along Y at (x, z) with a 45 degree roof pointing +X: the standoff prints lying on its -X face, so +X is up the build."""
+    k = r * math.sqrt(0.5)
+    tri = cq.Workplane("XZ", origin=(0, y1, 0)).polyline([(x + k, z + k), (x + k, z - k), (x + r * math.sqrt(2), z)]).close().extrude(y1 - y0)
+    return cyly(r, y0, y1, x, z).union(tri)
+
+
 def standoff():
-    """Arm from the wall to the rail's back face with a wall flange; M5 into a back-slot T-nut, head recessed on the wall side."""
-    st = box(-10, 10, 5, Y_R - 10, 0, RAIL_TOP).union(box(-15, 15, 0, 5, 10 - 25, 10 + 25))
-    if M100:                                                                       # four 4 mm ribs from the flange onto the arm, above and below it, either side of the screw line (the wall screw heads at x = 0 stay reachable): they stiffen the root against the rail's weight and sideways knocks
-        for x0, x1 in ((-10.0, -6.0), (6.0, 10.0)):
-            for pts in (((5, RAIL_TOP), (5, 35), (28, RAIL_TOP)), ((5, 0), (5, -15), (22, 0))):
-                st = st.union(cq.Workplane("YZ").workplane(offset=x0).polyline(list(pts)).close().extrude(x1 - x0))
-    st = st.cut(cyly(2.75, -1, Y_R - 10 + 1, 0, 10)).cut(cyly(5.0, -1, SO_SEAT, 0, 10))
+    """Arm from the wall to the rail's back face with a wall flange; M5 into a back-slot T-nut, head recessed on the wall side.
+    Flange, arm and gussets are all 20 mm wide (X -10..10), so the whole part is one extruded profile that prints lying on its -X face:
+    the layers run along the arm instead of across it. Every hole along Y has a teardrop roof pointing up the build."""
+    st = box(-10, 10, 5, Y_R - 10, 0, RAIL_TOP).union(box(-10, 10, 0, 5, 10 - 25, 10 + 25))
+    if M100:                                                                       # two full-width gussets from the flange onto the arm, above and below it (ribs at the sides only would print as floating shelves)
+        for pts in (((5, RAIL_TOP), (5, 35), (36, RAIL_TOP)), ((5, 0), (5, -15), (30, 0))):
+            st = st.union(cq.Workplane("YZ").workplane(offset=-10).polyline(list(pts)).close().extrude(20))
+    st = st.cut(tear_y(2.75, -1, Y_R - 10 + 1, 0, 10)).cut(tear_y(5.0, -1, SO_SEAT, 0, 10))
     for sz in (-1, 1):
-        st = st.cut(cyly(2.25, -1, 6, 0, 10 + sz * 18))
+        st = st.cut(tear_y(2.25, -1, 6, 0, 10 + sz * 18))
+        zc = 10 + sz * 18                                                          # M4 countersunk wall screw: 90 degree cone, 8.4 mm at the flange front face (head 8 mm), its 45 degree wall prints without support
+        cone = cq.Workplane("XZ", origin=(0, 5.0, 0)).center(0, zc).circle(4.2).workplane(offset=2.0).circle(2.2).loft(combine=True)
+        st = st.cut(cone.translate((0, 0.0, 0)))
+        if M100:                                                                   # screwdriver and head tunnel through the gusset to each wall screw
+            st = st.cut(tear_y(4.5, 5, 40, 0, 10 + sz * 18))
     return st
 
 
@@ -567,7 +581,7 @@ def print_oriented(nm, s):
     elif nm in ("print_motor_bracket", "print_electronics_box"):
         s = s.rotate((0, 0, 0), (1, 0, 0), 180)                     # upside down, the flat top on the bed
     elif nm.startswith("print_wall_standoff"):
-        s = s.rotate((0, 0, 0), (1, 0, 0), 90)                      # flange on the bed
+        s = s.rotate((0, 0, 0), (0, 1, 0), -90)                     # lying on its -X face (+X up the build): one extruded profile, layers along the arm
     bb = s.BoundingBox()
     return s.translate((-(bb.xmin + bb.xmax) / 2, -(bb.ymin + bb.ymax) / 2, -bb.zmin))
 
@@ -626,7 +640,7 @@ def bom_rows(n):
         ("print", "Spindle bearing block: print upright, 4 walls" + (" (matt PLA, or PLA-CF for less creep under belt tension)" if M100 else ""), U, f"ream the two {BRG_S[1]:g} mm pockets so a {BRG_S_NAME.upper()} presses in"),
         ("print", "Motor bracket: print upside down on its flat top face" + (" in PLA-CF (stiffer, creeps less; it carries the motor and belt pull and sits against the warm motor face)" if M100 else ""), R, ("one per motor; the right-hand one (print_motor_bracket_2) is the mirror image" if DUAL else "one per row") if multi else "one motor"),
     ]
-    rows += [("print", "Wall standoff: print with the flange on the bed", SO, f"{len(STANDOFF_X)} per rail; holds the rail off the wall; M5 into a back-slot T-nut")]
+    rows += [("print", "Wall standoff: print lying on its side (flat 20 mm side face on the bed, teardrop holes pointing up)", SO, f"{len(STANDOFF_X)} per rail; holds the rail off the wall; M5 into a back-slot T-nut")]
     rows += [
         ("print", ("Electronics box (tray): print open side up, 4 walls; slides forward off the lid plate" if M100 else "Electronics box: print upside down on the flat top plate; 124 x 78 x 44 mm, hangs under the bottom rail"), 1, (f"{EB_X1 - EB_X0:.0f} x {EB_Y1 - EB_Y0:.0f} x 38 mm, inside {EB_IN_X:.0f} x {EB_IN_Y:.0f} x 35 mm; dovetail grooves in the end walls; holds everything: breadboard, buck, Wagos on cradles" if M100 else "inside 118 x 72 x 35 mm")),
         ("print", ("Electronics lid plate: print upside down (outer face on the bed), 4 walls" if M100 else "Electronics box lid: print flat; carries the perfboard posts"), 1, (f"{EB_X1 - EB_X0:.0f} x {EB_Y1 - EB_Y0:.0f} x 6 mm, screwed to the rail; two dovetail ridges run in the tray's grooves, friction fit (clearance {DT_CL} mm each flank, tune after a test print), no catch" if M100 else "")),
