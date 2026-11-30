@@ -125,7 +125,7 @@ text{font-size:13px;fill:#1d232a}
 <text x="252" y="598" text-anchor="end" class="s">D3 (GPIO4) STEP 2</text>
 <text x="252" y="623" text-anchor="end" class="s">D4 (GPIO5) DIR 2</text>
 <text x="52" y="670" class="s">STEP 1 and 2 carry identical</text><text x="52" y="684" class="s">pulses (one register write)</text>
-<text x="351" y="441" text-anchor="middle" class="s">10k</text>
+<text x="351" y="441" text-anchor="middle" class="s">2.2k</text>
 <rect x="336" y="444" width="30" height="12" fill="#fff" stroke="#e08a1e" stroke-width="2"/>
 <text x="351" y="472" text-anchor="middle" class="s">pull-up</text>
 
@@ -144,8 +144,8 @@ text{font-size:13px;fill:#1d232a}
 <text x="42" y="868" class="s">Power: supply, DC socket, two Wagos (+V, GND; the socket's GND goes into the GND Wago), then each driver's + and GND screws with 100 uF across. Power wires 22 AWG, logic 26 AWG.</text>
 <text x="42" y="884" class="s">Buck: Klnuoxj 12/24 V to 5 V (8-32 V in, red to +V Wago, black to GND Wago). Its fixed USB-C lead goes into the XIAO, no diode. To program, unplug it; never both.</text>
 <text x="42" y="900" class="s">Lock-step: STEP and DIR use separate pins, but the firmware writes both STEP pins in one register, so the edges are identical. DIR is separate so one motor can be inverted (DIR_INVERT).</text>
-<text x="42" y="916" class="s">EN is shared with the 10k pull-up to 3V3. With one supply the XIAO and the drivers power up together, so the pull-up is essential. Auto-start then runs the motors by itself.</text>
-<text x="42" y="932" class="s">MS1/MS2 stay open on both drivers (1/8 step). Motor leads: plug on the motor end, other end in the driver's 1A/1B/2A/2B screws. Check each coil pair (about 1.65 ohm) first.</text>
+<text x="42" y="916" class="s">EN: shared 2.2k pull-up to 3V3 (each driver has a 20k pull-down, so 10k is too weak); essential with one supply. Auto-start then runs the motors by itself.</text>
+<text x="42" y="932" class="s">MS1/MS2 open (1/8 step); UART to GND on both drivers; Vref 0.91-0.99 V (1.2-1.3 A) each. Motor leads to the drivers' 1A/1B/2A/2B screws (coil pairs about 1.65 ohm).</text>
 <text x="42" y="948" class="s">Six-mirror build: 3 units per motor (the eight-mirror version has 4). Never unplug a motor with power on. Nothing here has been built or tested; check every pin label on your boards.</text>
 <text x="42" y="968" class="b">Battery option: SmallRig VB99 (4S Li-ion, 99 Wh) on its 12 V barrel (regulated, 3 A max) into the panel DC socket</text>
 <text x="42" y="984" class="s">Meter the barrel polarity first (centre-positive is usual, not checked). Two motors draw about 1.5 to 2 A, so keep accel modest. Add 470 uF 25 V+ across the Wago rails.</text>

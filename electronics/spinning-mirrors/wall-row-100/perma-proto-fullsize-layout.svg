@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 891" width="1180" height="891" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 911" width="1180" height="911" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
 <style>
 text{font-size:12px;fill:#1d232a}
 .s{font-size:10.5px;fill:#55606b}
@@ -8,7 +8,7 @@ text{font-size:12px;fill:#1d232a}
 .w{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
 .blk{stroke:#111}.org{stroke:#e08a1e}.blu{stroke:#2a6fd6}.pur{stroke:#8a4fc7}.grn{stroke:#2a9d4a}.red{stroke:#d63031}
 </style>
-<rect width="1180" height="891" fill="#fff"/>
+<rect width="1180" height="911" fill="#fff"/>
 <text x="30" y="28" class="b" style="font-size:16px">Wall piece electronics on one Adafruit Perma-Proto Full-sized Breadboard PCB (158 x 51 mm), drivers flat (top view)</text>
 <text x="30" y="46" class="s">60 columns; rows J-F and E-A joined per column; four rails. Drivers lie flat as in your overlay (header in row B). Only the DC wires come in. Not built or tested; positions are read from the photo.</text>
 <rect x="30" y="95" width="1119.6000000000001" height="360" rx="10" fill="#f4f1e8" stroke="#44505c" stroke-width="1.5"/>
@@ -974,7 +974,7 @@ text{font-size:12px;fill:#1d232a}
 <path d="M274.79999999999995 370.40000000000003 L274.79999999999995 374.0 L314.4 374.0 L314.4 136.4" class="w red"/>
 <circle cx="274.79999999999995" cy="370.40000000000003" r="2.8" fill="#1d232a"/>
 <circle cx="314.4" cy="136.4" r="2.8" fill="#1d232a"/>
-<rect x="162.79999999999998" y="376.40000000000003" width="8" height="42.0" rx="3" fill="#e8d9b0" stroke="#7a6a3a"/><text x="176.79999999999998" y="400.40000000000003" class="s">10k</text><circle cx="166.79999999999998" cy="370.40000000000003" r="2.8" fill="#1d232a"/><circle cx="166.79999999999998" cy="424.40000000000003" r="2.8" fill="#1d232a"/>
+<rect x="162.79999999999998" y="376.40000000000003" width="8" height="42.0" rx="3" fill="#e8d9b0" stroke="#7a6a3a"/><text x="176.79999999999998" y="400.40000000000003" class="s">2.2k</text><circle cx="166.79999999999998" cy="370.40000000000003" r="2.8" fill="#1d232a"/><circle cx="166.79999999999998" cy="424.40000000000003" r="2.8" fill="#1d232a"/>
 <circle cx="436.8" cy="127.4" r="7" fill="#2b3036" stroke="#000"/><text x="446.8" y="130.4" class="s">100 uF</text>
 <circle cx="652.8000000000001" cy="127.4" r="7" fill="#2b3036" stroke="#000"/><text x="662.8000000000001" y="130.4" class="s">100 uF</text>
 <path d="M382.8 136.4 L382.8 181.39999999999998" class="w red"/>
@@ -1004,7 +1004,7 @@ text{font-size:12px;fill:#1d232a}
 <text x="30" y="610" class="s" style="">MS2 22, DIAG 23, INDEX 24, UART 25, EN 26), driver 2 in columns 29-38 (same order). Row A of those columns stays free below the module and is joined to the pins by the strip.</text>
 <text x="30" y="627" class="s" style="">3V3: XIAO 3V3 (H4) by a long jumper round the left end to the bottom outer rail; jumpers from A17 and A29 (VDD) to that rail. GND: XIAO GND (J3) to the top outer rail; jumpers</text>
 <text x="30" y="644" class="s" style="">from A18, A30 and the buck GND (A11) to the bottom inner rail.</text>
-<text x="30" y="661" class="s" style="">Signals (jumpers lying under row A, staggered): STEP 1 A2 to A20, DIR 1 A3 to A19, STEP 2 A5 to A32, DIR 2 A6 to A31, EN A7 to A26 and A26 to A38. Pull-up: 10k from A7 to the</text>
+<text x="30" y="661" class="s" style="">Signals (jumpers lying under row A, staggered): STEP 1 A2 to A20, DIR 1 A3 to A19, STEP 2 A5 to A32, DIR 2 A6 to A31, EN A7 to A26 and A26 to A38. Pull-up: 2.2k from A7 to the</text>
 <text x="30" y="678" class="s" style="">bottom outer rail (3V3).</text>
 <text x="30" y="695" class="s" style="">5 V: 1N5817 lying along row J, cathode (stripe) at J2 (the XIAO 5V strip), anode at J10; the buck 5V (A12) goes to J10 up the gap at column 9.8. Buck Vin (A13) goes up the gap</text>
 <text x="30" y="712" class="s" style="">at column 15 to the top inner rail (+V). Buck En stays open (check Adafruit's page that it is pulled high).</text>
@@ -1016,4 +1016,5 @@ text{font-size:12px;fill:#1d232a}
 <text x="30" y="826" class="b" style="font-size:13px">Check before soldering or powering</text>
 <text x="30" y="843" class="s" style="">1. Right-angle header on the TMC2209s so they lie flat (a straight pin would stand them up). 2. Header order from Adafruit's drawing; read the silkscreen. 3. Rails: confirm</text>
 <text x="30" y="860" class="s" style="">they run the full length unbroken. 4. Column and row positions are read from the photo and Adafruit's drawing. 5. Fit the pull-up and diode before powering.</text>
+<text x="30" y="877" class="s">UART: tie the UART pin of each driver to GND (tack its header pad to a GND pad or rail).</text>
 </svg>

@@ -61,7 +61,8 @@
 //   motor 1: STEP D0 (GPIO1), DIR D1 (GPIO2)
 //   motor 2: STEP D3 (GPIO4), DIR D4 (GPIO5)
 //   motor 3: STEP D8 (GPIO7), DIR D9 (GPIO8)   (only if NUM_MOTORS is 3)
-//   EN (shared, active LOW): D5 (GPIO6), with a 10k pull-up to 3V3
+//   EN (shared, active LOW): D5 (GPIO6), with a 2.2k pull-up to 3V3 (the
+//   Adafruit board has a 20k pull-down on EN, so 10k only reaches 2.2 V)
 //   reserved for the optional Hall inputs: D10 (GPIO9) and D7 (GPIO44)
 // If you use a different ESP32 board, change these numbers (and the diagrams).
 const uint8_t STEP_PIN[3] = {1, 4, 7};
@@ -148,13 +149,17 @@ constexpr float AUTO_ACCEL   = 200.0f;  // rad/s^2, clamped to ACCEL_MAX
 
 // After "stop" the drivers are released this long after the motors reach zero.
 constexpr uint32_t DISABLE_DELAY_MS = 300;
-// Pause between enabling the drivers and the first step (driver power-up).
-constexpr uint32_t ENABLE_SETTLE_MS = 20;
+// Pause between enabling the drivers and the first step. StealthChop tunes
+// itself at standstill and full run current first (datasheet AT#1, up to
+// 130 ms), so give it 200 ms before any step pulse.
+constexpr uint32_t ENABLE_SETTLE_MS = 200;
 
 // Driver current: set on the Adafruit TMC2209 with its ILimit potentiometer,
-// not here. Target 1.2 to 1.5 A per motor on the Pi Hut NEMA 17 42/60
-// (1.68 A rated) with the 24 V supply; start at about half way. Heat is the
-// limit (about 9 W per motor at full current, motors enclosed).
+// not here. Target 1.2 to 1.3 A per motor on the Pi Hut NEMA 17 42/60
+// (1.68 A rated) with the 24 V supply: Vref 0.91 to 0.99 V, measured at the
+// pot wiper to GND with the 24 V on. On this board I_rms = about 1.31 x Vref
+// and the pot tops out near 1.16 V (1.5 A), so half way is only 0.76 A.
+// Heat is the limit (about 9 W per motor at full current, motors enclosed).
 
 // ----------------------------------------------------------------------------
 // Compile-time checks
@@ -641,7 +646,7 @@ static inline void remotePoll() {}
 // Arduino entry points
 // ----------------------------------------------------------------------------
 void setup() {
-  // Drivers off first thing. (Fit the external 10k pull-up on EN as well, so
+  // Drivers off first thing. (Fit the external 2.2k pull-up on EN as well, so
   // they are off while the ESP32 is still booting.)
   pinMode(EN_PIN, OUTPUT);
   digitalWrite(EN_PIN, HIGH);

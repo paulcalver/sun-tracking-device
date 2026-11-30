@@ -72,7 +72,7 @@ text{font-size:13px;fill:#1d232a}
 <text x="850" y="180" text-anchor="middle" class="b" transform="rotate(0)">NEMA 17</text>
 <text x="850" y="196" text-anchor="middle" class="s"> </text>
 <text x="710" y="262" class="s">Motor 42/60, 1.68 A. Each coil is a wire pair that</text>
-<text x="710" y="276" class="s">reads about 1.65 ohm; set the driver to 1.2 to 1.5 A.</text>
+<text x="710" y="276" class="s">reads about 1.65 ohm; set Vref 0.99 V (1.3 A).</text>
 
 <!-- ESP32 -->
 <rect x="40" y="230" width="220" height="190" rx="6" class="box"/>
@@ -93,7 +93,7 @@ text{font-size:13px;fill:#1d232a}
 <text x="308" y="383" class="s">wiper</text><text x="308" y="409" class="s">3V3 rail</text><text x="308" y="434" class="s">GND rail</text>
 <text x="308" y="462" class="s">10k pot (optional)</text>
 <rect x="463" y="372" width="14" height="28" fill="#fff" stroke="#e08a1e" stroke-width="2"/>
-<text x="470" y="432" text-anchor="middle" class="s">10k pull-up</text>
+<text x="470" y="432" text-anchor="middle" class="s">2.2k pull-up</text>
 <text x="470" y="446" text-anchor="middle" class="s">to 3V3</text>
 
 <!-- notes -->
@@ -101,6 +101,6 @@ text{font-size:13px;fill:#1d232a}
 <text x="42" y="566" class="b">Power routing</text>
 <text x="42" y="584" class="s">Mains, 24 V supply, DC jack, 3 A fuse in the +24 V lead, then the driver's + screw terminal (next to GND, 1A, 1B, 2A, 2B) with a 100 uF capacitor across + and GND at that terminal.</text>
 <text x="42" y="600" class="s">24 V goes only to the driver, which sends the chopped current to the motor. The ESP32 runs from USB 5 V; its 3.3 V pin feeds the driver's VDD pin and the dial.</text>
-<text x="42" y="616" class="s">All grounds join at the driver. EN is active low: the pull-up keeps the driver off while the ESP32 boots. Never unplug the motor with 24 V on.</text>
+<text x="42" y="616" class="s">All grounds join at the driver. EN is active low: the pull-up keeps the driver off while the ESP32 boots. UART pin to GND. Never unplug the motor with 24 V on.</text>
 <text x="42" y="632" class="s">Check each pin label on your boards before wiring. The trio later: 24 V, fuse, lever connectors to 3 drivers and a 5 V buck for the ESP32; signals repeated for each.</text>
 </svg>

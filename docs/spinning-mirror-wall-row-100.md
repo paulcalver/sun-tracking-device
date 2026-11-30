@@ -56,7 +56,7 @@ Each motor cable runs in the rail's bottom slot under a black PVC slot cover str
 
 ## Printing material (2026-11-18)
 Matt PLA throughout is fine for this prototype: indoors, out of daylight, short runs. PETG or ASA would add nothing here, so there is no need to buy PETG. Two cautions with plain PLA, which softens at about 55 to 60 C and creeps under steady load:
-- **Motor bracket in PLA-CF** (needs a hardened nozzle): it carries the 0.5 kg motor about 55 mm past the rail end plus the belt pull, and bolts to the warm motor face. The spindle blocks can be PLA-CF too, for the belt tension. Keep the TMC2209 at the low end of 1.2 to 1.5 A with idle current reduction on.
+- **Motor bracket in PLA-CF** (needs a hardened nozzle): it carries the 0.5 kg motor about 55 mm past the rail end plus the belt pull, and bolts to the warm motor face. The spindle blocks can be PLA-CF too, for the belt tension. Keep the TMC2209 at 1.2 to 1.3 A (Vref 0.91 to 0.99 V) with idle current reduction on.
 - **Plain PLA for the carriers and rings**: PLA-CF is more brittle, and the thin walls around the hinge bearing pockets need some give.
 - Press heat-set inserts in gently and a little cooler than for PETG; thread-lock the M4 grub screws and recheck them, as PLA relaxes under clamp load over time.
 

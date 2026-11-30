@@ -545,7 +545,7 @@ text{font-size:12px;fill:#1d232a}
 <path d="M300 360 L564 360" class="w grn"/><circle cx="300" cy="360" r="3.4" fill="#1d232a"/><circle cx="564" cy="360" r="3.4" fill="#1d232a"/>
 <path d="M300 336 L300 360" class="w grn"/><circle cx="300" cy="336" r="3.4" fill="#1d232a"/><circle cx="300" cy="360" r="3.4" fill="#1d232a"/>
 <path d="M372 336 L348 360" class="w org"/><circle cx="372" cy="336" r="3.4" fill="#1d232a"/><circle cx="348" cy="360" r="3.4" fill="#1d232a"/>
-<rect x="306" y="331" width="60" height="10" rx="3" fill="#e8d9b0" stroke="#7a6a3a"/><text x="336.0" y="327" text-anchor="middle" class="t">10k</text>
+<rect x="306" y="331" width="60" height="10" rx="3" fill="#e8d9b0" stroke="#7a6a3a"/><text x="336.0" y="327" text-anchor="middle" class="t">2.2k</text>
 <text x="30" y="596" class="b" style="font-size:13px">Wire list (all but the buses on the underside; a bridge is a solder blob or short wire between neighbouring pads)</text>
 <text x="30" y="613" class="s" style="">In: DC supply (21 V max, or the VB99 12 V barrel) +V to A1 and GND to B1, 22 AWG. Row A is the +V bus and row B the GND bus: each a bare tinned wire soldered to every pad</text>
 <text x="30" y="630" class="s" style="">along the row. Nothing else enters the board.</text>
@@ -556,10 +556,10 @@ text{font-size:12px;fill:#1d232a}
 <text x="30" y="715" class="s" style="">Drivers: two 10-pin female strips in row K, driver 1 at columns 2-11 (VDD 2, GND 3, DIR 4, STEP 5 ... EN 11), driver 2 at columns 13-22 (same order); bodies lie flat over rows</text>
 <text x="30" y="732" class="s" style="">L to R (assumed 25 x 20 mm).</text>
 <text x="30" y="749" class="s" style="">3V3: C4 to K2, K2 to K13. Logic ground: K3 to B9, K14 to B20. STEP 1: I2 to K5.  DIR 1: I3 to K4.  STEP 2: I5 to K16.  DIR 2: I6 to K15.  EN: I7 to K11, K11 to K22. Pull-up:</text>
-<text x="30" y="766" class="s" style="">10k between J11 (bridged to K11) and J14 (wired to K13).</text>
+<text x="30" y="766" class="s" style="">2.2k between J11 (bridged to K11) and J14 (wired to K13).</text>
 <text x="30" y="783" class="s" style="">Driver power: 22 AWG from A9 / B9 to driver 1's + / GND screw terminals and from A20 / B20 to driver 2's. 100 uF 35 V+ capacitors stand across A11 / B11 and A22 / B22 (one</text>
 <text x="30" y="800" class="s" style="">pitch apart), stripe to GND. Motor leads stay on the drivers' own terminals.</text>
-<text x="30" y="817" class="s" style="">MS1, MS2, DIAG, INDEX, UART stay open. Pad current: a perfboard pad carries only about 1 to 2 A, so the +V / GND runs use the bus wires. D2, D6 to D10 on the XIAO stay free.</text>
+<text x="30" y="817" class="s" style="">MS1, MS2, DIAG, INDEX stay open; UART goes to GND on each driver (tack its header pad to a GND pad or rail). Pad current: a perfboard pad carries only about 1 to 2 A, so the +V / GND runs use the bus wires. D2, D6 to D10 on the XIAO stay free.</text>
 <text x="30" y="840" class="b" style="font-size:13px">Check before soldering or powering</text>
 <text x="30" y="857" class="s" style="">1. Driver header order (VDD, GND, DIR, STEP, MS1, MS2, DIAG, INDEX, UART, EN) from Adafruit's photo; read the silkscreen. 2. MPM3610 breakout size and pin order are assumed;</text>
 <text x="30" y="874" class="s" style="">check the real board and move the buck block if needed.</text>

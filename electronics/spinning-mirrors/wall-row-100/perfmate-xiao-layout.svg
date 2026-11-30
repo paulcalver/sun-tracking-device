@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 768" width="1180" height="768" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 788" width="1180" height="788" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
 <style>
 text{font-size:12px;fill:#1d232a}
 .s{font-size:10.5px;fill:#55606b}
@@ -7,7 +7,7 @@ text{font-size:12px;fill:#1d232a}
 .w{fill:none;stroke-width:2.4;stroke-linecap:round;opacity:.9}
 .blk{stroke:#111}.org{stroke:#e08a1e}.blu{stroke:#2a6fd6}.pur{stroke:#8a4fc7}.grn{stroke:#2a9d4a}.red{stroke:#d63031}
 </style>
-<rect width="1180" height="768" fill="#fff"/>
+<rect width="1180" height="788" fill="#fff"/>
 <text x="30" y="28" class="b" style="font-size:16px">Board A: PerfMate for XIAO (67 x 29 mm) with the XIAO, the MPM3610 buck, the diode and the pull-up (top view)</text>
 <text x="30" y="46" class="s">Perf area 14 x 8 pads (columns 1-14 line up with the printed pads G ... SCL on the breakout row; rows 1-8 from the top). Underside wires are thin lines. Not built or tested.</text>
 <g transform="translate(0,70)">
@@ -193,7 +193,7 @@ text{font-size:12px;fill:#1d232a}
 <path d="M444 320 L324 224" class="w red"/><circle cx="444" cy="320" r="3.2" fill="#fff"/><circle cx="324" cy="224" r="3.2" fill="#fff"/>
 <path d="M420 320 L300 128" class="w blk"/><circle cx="420" cy="320" r="3.2" fill="#fff"/><circle cx="300" cy="128" r="3.2" fill="#fff"/>
 <path d="M540 320 L468 320" class="w red"/><circle cx="540" cy="320" r="3.2" fill="#fff"/><circle cx="468" cy="320" r="3.2" fill="#fff"/>
-<rect x="607" y="136" width="10" height="80" rx="3" fill="#e8d9b0" stroke="#7a6a3a"/><text x="602" y="180.0" text-anchor="end" class="t">10k</text>
+<rect x="607" y="136" width="10" height="80" rx="3" fill="#e8d9b0" stroke="#7a6a3a"/><text x="602" y="180.0" text-anchor="end" class="t">2.2k</text>
 <path d="M612 224 L348 128" class="w org"/><circle cx="612" cy="224" r="3.2" fill="#fff"/><circle cx="348" cy="128" r="3.2" fill="#fff"/>
 <path d="M300 128 V84" class="w blk" stroke-dasharray="4 3"/><text transform="translate(304,80) rotate(-50)" class="s">GND (22 AWG)</text>
 <path d="M348 128 V84" class="w org" stroke-dasharray="4 3"/><text transform="translate(352,80) rotate(-50)" class="s">3V3</text>
@@ -212,10 +212,11 @@ text{font-size:12px;fill:#1d232a}
 <text x="30" y="595" class="s" style="">Buck wires: GND (c6-r8) to the G pad. 5V (c7-r8) to the diode anode at c2-r4. +V: the incoming 22 AWG +V lands on c11-r8 and an underside wire goes to Vin (c8-r8).</text>
 <text x="30" y="612" class="s" style="">Diode: 1N5817 standing between the 5V breakout pad (cathode, stripe up) and c2-r4 (anode): exactly four pads apart (10.16 mm). That puts 5 V on the XIAO 5V pin with USB still</text>
 <text x="30" y="629" class="s" style="">safe.</text>
-<text x="30" y="646" class="s" style="">Pull-up: 10k standing between the SCL pad (EN) and c14-r4, then an underside wire from c14-r4 to the 3V pad.</text>
+<text x="30" y="646" class="s" style="">Pull-up: 2.2k standing between the SCL pad (EN) and c14-r4, then an underside wire from c14-r4 to the 3V pad.</text>
 <text x="30" y="663" class="s" style="">Out to board B (26 AWG, 8 wires in all, about 40 to 60 mm): 3V3 from the 3V pad, GND (22 AWG) from the G pad, STEP 1 from D0, DIR 1 from D1, STEP 2 from D3, DIR 2 from SDA, EN</text>
 <text x="30" y="680" class="s" style="">from SCL, and +V (22 AWG) in at c11-r8. The right-hand rails are spare (use one for a GND or 3V3 tie if you like).</text>
 <text x="30" y="703" class="b" style="font-size:13px">Where it sits (assumed sizes; the CAD session should confirm)</text>
 <text x="30" y="720" class="s" style="">Board A is 67 x 29 mm with M2.5 holes, XIAO at the left end and USB-C at the left wall, at about 18 to 85 mm from the inside left face. Board B (the drivers) follows at about</text>
 <text x="30" y="737" class="s" style="">88 to 158 mm. The two boards cannot sit side by side (29 + 30 mm is more than the 55 mm width), so they sit end to end.</text>
+<text x="30" y="754" class="s">UART: tie the UART pin of each driver to GND (tack its header pad to a GND pad or rail).</text>
 </svg>

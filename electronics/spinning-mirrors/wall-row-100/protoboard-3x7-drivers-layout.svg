@@ -326,7 +326,7 @@ text{font-size:12px;fill:#1d232a}
 <text x="30" y="558" class="s" style="">A6 / B6 and A19 / B19 (stripe to GND).</text>
 <text x="30" y="575" class="s" style="">Logic ground: bridge B3 to C3 and B14 to C14. 3V3 from board A to C2, then C2 to C13. EN from board A to C11, then C11 to C22. STEP 1 to C5, DIR 1 to C4, STEP 2 to C16, DIR 2</text>
 <text x="30" y="592" class="s" style="">to C15 (26 AWG, ringed pads; underside wires from board A).</text>
-<text x="30" y="609" class="s" style="">MS1, MS2, DIAG, INDEX, UART stay open. The motor leads go to the drivers' own 2B / 2A / 1A / 1B screws. Pad current: a perfboard pad carries about 1 to 2 A, so the +V / GND</text>
+<text x="30" y="609" class="s" style="">MS1, MS2, DIAG, INDEX stay open; UART goes to GND on each driver (tack its header pad to a GND pad or rail). The motor leads go to the drivers' own 2B / 2A / 1A / 1B screws. Pad current: a perfboard pad carries about 1 to 2 A, so the +V / GND</text>
 <text x="30" y="626" class="s" style="">runs use the bus wires.</text>
 <text x="30" y="649" class="b" style="font-size:13px">Check before soldering or powering</text>
 <text x="30" y="666" class="s" style="">1. Driver header order (VDD, GND, DIR, STEP, MS1, MS2, DIAG, INDEX, UART, EN) from Adafruit's drawing; read the silkscreen. 2. Which way the real board's rows and columns run.</text>
