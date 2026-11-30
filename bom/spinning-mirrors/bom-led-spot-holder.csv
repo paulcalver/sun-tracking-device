@@ -1,0 +1,10 @@
+process,item,qty,note
+print,"LED holder, ASA-CF, as modelled (plate edge on the bed, no supports; teardrop screw holes)",6,"one per mirror, X = unit X on the rail's front slot"
+print,"Lens collar, ASA-CF, flange down",6,two M3 screws; the bore keys must match the lens notches
+print,Lens spacer rings 1 / 2 / 3 mm,6 of each size to start,stack under the lens to set the lens-to-LED distance
+buy,"Heatsink 8 x 8 mm, self-adhesive",12,"2 per star, stuck to the back of the star through the window in the cradle"
+buy,M5 slide-in T-nut for 2020,6,front slot
+buy,M5 x 8 socket cap screw,6,head sits in the 10 mm counterbore
+buy,M3 x 8 screw + M3 heat-set insert (the box inserts),12,collar to cradle
+buy,LED 3 W warm white on 20 mm star,6,"measure on arrival, see the constants at the top of led_spot_holder.py"
+buy,"PMMA lens 12 mm, 60 deg (the 13 mm 30 / 15 deg lenses also fit with the constants changed)",6,"measure the OD, height, bore and notches on arrival"
