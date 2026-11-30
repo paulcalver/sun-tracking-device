@@ -20,11 +20,13 @@ The board is now the **Seeed XIAO ESP32-S3**, so the pin map differs from the 38
 | GND | each driver's GND | common ground with the 24 V supply |
 | D10 (GPIO9), D7 (GPIO44) | (Hall sensors) | reserved, not used |
 
-MS1, MS2, DIAG, INDEX, UART and SPRD stay open (1/8 microstepping, StealthChop). 24 V supply to each driver's + and GND, with a 100 uF capacitor at each. The 5 V buck converter feeds the ESP32.
+MS1, MS2, DIAG, INDEX and SPRD stay open (1/8 microstepping, StealthChop). UART is tied to GND on each driver (see below). 24 V supply to each driver's + and GND, with a 100 uF capacitor at each. The 5 V buck converter feeds the ESP32.
 
 **Driver current:** set with the ILimit potentiometer on each Adafruit TMC2209 by measuring Vref, not by its position. Target about 1.2 to 1.3 A for the Pi Hut NEMA 17 42/60 (1.68 A rated): **Vref 0.91 to 0.99 V**. On this board I_rms is about 1.31 x Vref (0.05 ohm sense resistors, datasheet formula 0.325 V / (Rsense + 0.02 ohm) / sqrt 2 x Vref / 2.5 V), and the pot is fed through 33k from the driver's own 5 V regulator, so it tops out at about 1.16 V (about 1.5 A rms, 2.2 A peak: Adafruit's "2 A max"). Half way is only about 0.76 A; 1.2 to 1.3 A is about 80 to 85 % of the travel, clockwise raises it. Measure from the pot's wiper to GND with the 24 V on (the pot gets no voltage from VDD alone) and the drivers disabled (EN high). The trimmer's tolerance moves the top end by about 20 %, so always meter it. Stay at or under 1.4 A, the chip's continuous guideline, keep the heatsink on, and check the motor temperature (it is enclosed). Changing Vref resets StealthChop's tuning, which it redoes on the next start. The firmware cannot set current in this mode.
 
 **EN pull-up:** each Adafruit TMC2209 has a 20k pull-down on EN, so a floating EN means the driver is on. A 10k pull-up to 3.3 V only lifts EN to 2.2 V, under the 0.7 x VIO = 2.31 V the driver needs to read a definite high; with two boards on one EN it is 1.65 V. Use **2.2k** (2.97 V with one board, 2.7 V with two). The ESP32 sinks the 1.5 mA easily.
+
+**UART pin to GND:** on the Adafruit board the UART (PDN_UART) pin only goes to the header, with no resistor, and the datasheet lists no internal pull, so left open it floats. Tie it to GND: low turns on automatic standstill current reduction, so when the motors stop with the drivers still enabled (the remote's STOP), the current drops to about 53 % after roughly 0.4 s. That cuts heat in the enclosed box and saves battery; holding torque at rest halves, which the mirrors do not need. It does not upset StealthChop's tuning, which finishes inside the 200 ms `ENABLE_SETTLE_MS`. Do not tie it to 3V3 (that turns the reduction off), and leave it off the ESP32 unless you later want to set the driver over UART.
 
 ## Flash from the Mac (Arduino IDE)
 
@@ -137,7 +139,7 @@ Unverified: only the page's status parsing and layout were checked in a browser 
 | ESP32 USB | the laptop (5 V power and programming) |
 | (later) dial wiper | D10 (GPIO9, an ADC pin); dial ends to 3V3 and GND |
 
-Leave MS1, MS2, DIAG, INDEX, UART and SPRD open. Set the driver current pot to Vref 0.91 to 0.99 V (1.2 to 1.3 A, about 80 to 85 % of its travel, not half way; see Driver current above). Never unplug the motor with 24 V on.
+Leave MS1, MS2, DIAG, INDEX and SPRD open; tie UART to GND. Set the driver current pot to Vref 0.91 to 0.99 V (1.2 to 1.3 A, about 80 to 85 % of its travel, not half way; see Driver current above). Never unplug the motor with 24 V on.
 
 ## Wiring the 100 mm wall piece (two motors)
 

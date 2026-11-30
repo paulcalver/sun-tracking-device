@@ -469,8 +469,8 @@ text{font-size:12px;fill:#1d232a}
 <text x="370" y="352" text-anchor="middle" class="t" style="fill:#8a929a">DIAG</text>
 <rect x="385" y="365" width="10" height="10" fill="#d4d8dc" stroke="#44505c"/>
 <text x="390" y="352" text-anchor="middle" class="t" style="fill:#8a929a">IDX</text>
-<rect x="405" y="365" width="10" height="10" fill="#d4d8dc" stroke="#44505c"/>
-<text x="410" y="352" text-anchor="middle" class="t" style="fill:#8a929a">UART</text>
+<rect x="405" y="365" width="10" height="10" fill="#fff" stroke="#44505c"/>
+<text x="410" y="352" text-anchor="middle" class="t" style="fill:#1d232a">UART</text>
 <rect x="425" y="365" width="10" height="10" fill="#fff" stroke="#44505c"/>
 <text x="430" y="352" text-anchor="middle" class="t" style="fill:#1d232a">EN</text>
 <rect x="450" y="230" width="190" height="120" rx="5" fill="#fff" fill-opacity=".85" stroke="#8a929a" stroke-dasharray="5 4"/>
@@ -534,6 +534,9 @@ text{font-size:12px;fill:#1d232a}
 <path d="M170 450 L430 450" class="w grn"/>
 <circle cx="170" cy="450" r="3.4" fill="#1d232a"/>
 <circle cx="430" cy="450" r="3.4" fill="#1d232a"/>
+<path d="M410 410 L410 510" class="w blk"/>
+<circle cx="410" cy="410" r="3.4" fill="#1d232a"/>
+<circle cx="410" cy="510" r="3.4" fill="#1d232a"/>
 <rect x="433" y="381" width="14" height="18" fill="#fff" stroke="#e08a1e" stroke-width="2"/>
 <text x="440.0" y="417" text-anchor="middle" class="s" style="fill:#c67410">2.2k</text>
 <text x="70" y="208" class="s" style="fill:#d63031">5V in (buck + diode) to d2</text>
@@ -546,10 +549,10 @@ text{font-size:12px;fill:#1d232a}
 <text x="30" y="646" class="s">3V3 rail: from XIAO 3V3 (d4), the driver VDD pin (g11) and a spare wire g21 to the rail for the pull-up.   GND rail: from XIAO GND (d3) and the driver GND pin (g12). The wires from d3 and d4</text>
 <text x="30" y="662" class="s">hop over the XIAO.</text>
 <text x="30" y="678" class="s">STEP: XIAO D0 (j2) to g14    DIR: D1 (j3) to h13    EN: XIAO D5 (j7) to j20 (the EN column).</text>
-<text x="30" y="694" class="s">Set NUM_MOTORS 1 in the sketch (no second STEP or DIR line).</text>
+<text x="30" y="694" class="s">Set NUM_MOTORS 1 in the sketch (no second STEP or DIR line).    UART: black jumper h19 to the GND rail (standstill current reduction on).</text>
 <text x="30" y="710" class="s">Pull-up: 2.2k stood upright between g20 (EN) and g21, which the spare wire g21 to the 3V3 rail puts on 3V3.   5 V in: the buck's 5 V output through a Schottky</text>
 <text x="30" y="726" class="s">diode (stripe towards the XIAO) to d2, which is the XIAO 5V pin's column.</text>
-<text x="30" y="742" class="s">MS1, MS2, DIAG, INDEX, UART: nothing connected. XIAO D2 (GPIO3) free (boot strapping pin). D3, D4, D6 to D10 free for a second driver or Hall sensors.</text>
+<text x="30" y="742" class="s">MS1, MS2, DIAG, INDEX: nothing connected. XIAO D2 (GPIO3) free (boot strapping pin). D3, D4, D6 to D10 free for a second driver or Hall sensors.</text>
 <text x="30" y="766" class="b" style="font-size:13px">Where it sits in the tray (from the CAD session, mm from the inside left face, interior 209 x 55 x 35)</text>
 <text x="30" y="782" class="s">Breadboard stuck flat to the tray floor at 18 to 100; XIAO at its left end (18 to 39) with the USB-C socket in the LEFT wall; the driver at 43 to 68</text>
 <text x="30" y="798" class="s">(outline assumed).</text>

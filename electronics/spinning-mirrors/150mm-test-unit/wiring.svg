@@ -101,6 +101,6 @@ text{font-size:13px;fill:#1d232a}
 <text x="42" y="566" class="b">Power routing</text>
 <text x="42" y="584" class="s">Mains, 24 V supply, DC jack, 3 A fuse in the +24 V lead, then the driver's + screw terminal (next to GND, 1A, 1B, 2A, 2B) with a 100 uF capacitor across + and GND at that terminal.</text>
 <text x="42" y="600" class="s">24 V goes only to the driver, which sends the chopped current to the motor. The ESP32 runs from USB 5 V; its 3.3 V pin feeds the driver's VDD pin and the dial.</text>
-<text x="42" y="616" class="s">All grounds join at the driver. EN is active low: the pull-up keeps the driver off while the ESP32 boots. Never unplug the motor with 24 V on.</text>
+<text x="42" y="616" class="s">All grounds join at the driver. EN is active low: the pull-up keeps the driver off while the ESP32 boots. UART pin to GND. Never unplug the motor with 24 V on.</text>
 <text x="42" y="632" class="s">Check each pin label on your boards before wiring. The trio later: 24 V, fuse, lever connectors to 3 drivers and a 5 V buck for the ESP32; signals repeated for each.</text>
 </svg>

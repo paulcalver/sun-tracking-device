@@ -144,7 +144,7 @@ text{font-size:13px;fill:#1d232a}
 <text x="42" y="790" class="s">Series wiring: motor 1 blue to 1A, red to joint A (with motor 2 blue); motor 2 red to 1B. Motor 1 green to 2A, black to joint B (with motor 2 green); motor 2 black to 2B.</text>
 <text x="42" y="806" class="s">Joints A and B are two small Wagos (or solder + heat shrink) in the box, so all four wires of each motor lead come back to the box. Never double wires into one driver terminal (that is parallel).</text>
 <text x="42" y="822" class="s">Check each coil pair first (about 1.65 ohm, blue/red and green/black). If the motors turn opposite ways, swap a coil's two wires on motor 2. Never unplug a motor with 24 V on.</text>
-<text x="42" y="838" class="s">EN has the 2.2k pull-up to 3V3 (essential with one supply). MS1/MS2 open = 1/8 step. Auto-start then runs the motors by itself. Six-mirror build: 3 units per motor.</text>
+<text x="42" y="838" class="s">EN: 2.2k pull-up to 3V3 (essential with one supply). UART to GND. MS1/MS2 open = 1/8 step. Auto-start runs the motors by itself. Six-mirror build: 3 units per motor.</text>
 <text x="42" y="854" class="s">Nothing here has been built or tested; check every pin label on your boards. A broken lead stops both motors, and one driver fault stops both.</text>
 <text x="42" y="874" class="b">Battery option: SmallRig VB99 (4S Li-ion, 99 Wh) on its 12 V barrel (regulated, 3 A max) into the panel DC socket</text>
 <text x="42" y="890" class="s">Meter the barrel polarity first (centre-positive is usual, not checked). The pair draws about 1.5 to 2 A, so keep accel modest. Add 470 uF 25 V+ across the Wago rails.</text>
