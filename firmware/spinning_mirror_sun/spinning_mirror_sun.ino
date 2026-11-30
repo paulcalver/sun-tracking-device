@@ -47,6 +47,8 @@
 
 #include <Arduino.h>
 #include "soc/gpio_reg.h"
+#include <time.h>
+#include "sun_week.h"      // one week of pre-loaded sun data (made by firmware/host/make_sun_week.py)
 
 // ----------------------------------------------------------------------------
 // Remote dial (ESP-NOW). Set to 0 to leave the radio out entirely.
@@ -65,7 +67,7 @@
 // ----------------------------------------------------------------------------
 
 // Number of motors: 1 = 150 mm test rig, 2 = 100 mm wall piece, max 3.
-#define NUM_MOTORS 1
+#define NUM_MOTORS 2
 
 // Pins for the Seeed XIAO ESP32-S3 (D-number = GPIO in brackets).
 // STEP and DIR pins must be GPIO 0..31 (the fast register write used below).
@@ -173,6 +175,25 @@ constexpr float SUN_JIT_STORM   = 0.60f;    // storm 1.0
 constexpr float SUN_TAU_CALM    = 0.50f;    // jtau seconds, calm (slow swells)
 constexpr float SUN_TAU_STORM   = 0.15f;    // jtau seconds, storm (quick, nervous)
 constexpr float SUN_JIT_MAX     = 0.80f;    // never above the jit command's own limit
+// ---- REPLAY MODE: a week of pre-loaded sun data, no host needed ---------------
+// `mode replay` plays sun_week.h (one wind, Kp and flare sample per minute) on
+// the device clock, looping. The data sets ONE intensity 0..1 and the kick
+// settings are blended between the owner's two favourite presets:
+//   0 (calm sun):   jmode kick; jrange 35 125; jtime 0.5 0.5; jrev 1; accel 200
+//   1 (storm/flare): jmode kick; jrange 80 300; jtime 0.2 0.2; jrev 0; accel 300
+// Preset B uses the full MAX_SPINDLE_RPM (300) on purpose, so replay mode
+// ignores the 200 rpm working ceiling that the ou-based sun mode keeps.
+// 1 = boot into replay (drivers start AUTOSTART_DELAY_MS after power-up).
+#define BOOT_IN_REPLAY 0
+constexpr float REPLAY_SPEED_DEFAULT = 6.0f;   // data minutes per real second: the week takes 28 min
+constexpr float REPLAY_W_KP   = 0.65f;         // intensity = 0.65 * Kp + 0.35 * wind (both week-relative)
+constexpr float REPLAY_W_WIND = 0.35f;
+constexpr float REPLAY_SLEW   = 0.25f;         // intensity change per second (smooths the data)
+constexpr float REPLAY_SURGE_RISE = 2.0f;      // flare: intensity rises this fast (per second)
+constexpr float REPLAY_SURGE[4] = {0.0f, 0.80f, 0.95f, 1.0f};   // peak intensity by flare class (hold and decay as for the surge below)
+constexpr float A_LO = 35.0f,  A_HI = 125.0f, A_T = 0.5f, A_ACCEL = 200.0f;   // preset A
+constexpr float B_LO = 80.0f,  B_HI = 300.0f, B_T = 0.2f, B_ACCEL = 300.0f;   // preset B
+
 // Slew limits (units per second). The accel ramp does not smooth slow drift.
 constexpr float SLEW_RPM        = 8.0f;     // rpm/s: full range in about 20 s
 constexpr float SLEW_JIT        = 0.10f;    // jit/s: calm to storm in 5 s
@@ -493,6 +514,18 @@ static float    surgePeak = 0.0f, surgeCur = 0.0f;
 static uint32_t surgeUntilMs = 0;
 static uint32_t lastSunMs = 0;
 
+// ---- replay state ----
+static bool     replayMode   = false;
+static float    replaySpeed  = REPLAY_SPEED_DEFAULT;   // data minutes per real second
+static float    replayPos    = 0.0f;                   // data minute, 0..SUN_WEEK_N
+static int      replayLast   = -1;                     // last data minute whose flare was handled
+static float    replayBase   = 0.0f;                   // slewed intensity from wind and Kp
+static float    replaySurge  = 0.0f, replaySurgePeak = 0.0f;
+static uint32_t replaySurgeUntilMs = 0;
+static bool     replayRev    = true;
+static float    replayInt    = 0.0f;                   // intensity now (0 = preset A, 1 = preset B)
+static bool     bootReplayPending = BOOT_IN_REPLAY;
+
 static float slewTo(float cur, float tgt, float rate, float dt) {
   float d = tgt - cur, m = rate * dt;
   if (d > m) d = m; else if (d < -m) d = -m;
@@ -502,6 +535,7 @@ static float lerpf(float a, float b, float t) { return a + (b - a) * t; }
 static float clamp01(float x) { return x < 0.0f ? 0.0f : (x > 1.0f ? 1.0f : x); }
 
 static void sunEnter() {
+  replayMode = false;
   // Start from what is happening now so the change is smooth.
   sunRpm = constrain(manualRpm, 0.0f, SUN_RPM_MAX);
   sunJit = (jitterOn && jMode == 1) ? constrain(jSigma, 0.0f, SUN_JIT_MAX) : IDLE_JIT;
@@ -518,6 +552,7 @@ static void sunEnter() {
 
 static void sunLeave() {          // manual mode keeps the current rpm / jit as they are
   sunMode = false;
+  replayMode = false;
   sunWaitFeed = false;
 }
 
@@ -533,12 +568,81 @@ static void sunTrigger(int cls) {
   flareAtMs = now;
 }
 
+static void replayDate(char *out, size_t n) {
+  time_t t = (time_t)SUN_WEEK_START_EPOCH + (time_t)(replayPos * 60.0f);
+  struct tm tmv; gmtime_r(&t, &tmv);
+  strftime(out, n, "%Y-%m-%dT%H:%MZ", &tmv);
+}
+
+static void replayEnter() {
+  sunMode = false; sunWaitFeed = false; remoteTookOver = false;
+  replayMode = true;
+  replayLast = (int)replayPos - 1;
+  replayBase = replaySurge = replaySurgePeak = 0.0f;
+  replayRev = true;
+  dirSign = 1;
+  jMode = 2; jitterOn = true; jRev = true;
+  jRpmLo = A_LO; jRpmHi = A_HI; jTMin = jTMax = A_T;
+  accelLimit = A_ACCEL;
+  pickJitterTarget(); scheduleJitter(millis());
+  lastSunMs = millis();
+  cmdEnable(true);                       // soft start from zero
+}
+
+static void replayFlare(int cls) {
+  if (cls < 1) return;
+  if (cls > 3) cls = 3;
+  uint32_t now = millis();
+  float peak = REPLAY_SURGE[cls];
+  uint32_t until = now + (uint32_t)(SURGE_HOLD_S[cls] * 1000.0f);
+  bool active = replaySurgePeak > 0.02f;
+  if (!active || peak >= replaySurgePeak) replaySurgePeak = peak;
+  if (!active || (int32_t)(until - replaySurgeUntilMs) > 0) replaySurgeUntilMs = until;
+  flareAtMs = now;
+  feedFlare = cls;
+}
+
+static void replayTick(uint32_t now, float dt) {
+  replayPos += dt * replaySpeed;
+  while (replayPos >= (float)SUN_WEEK_N) { replayPos -= (float)SUN_WEEK_N; replayLast = -1; }
+  int idx = (int)replayPos;
+  for (int i = replayLast + 1; i <= idx; i++) replayFlare(pgm_read_byte(&SUN_WEEK_FLARE[i]));
+  replayLast = idx;
+  float w = pgm_read_byte(&SUN_WEEK_WIND[idx]) / 255.0f;
+  float k = pgm_read_byte(&SUN_WEEK_KP[idx]) / 255.0f;
+  feedWind = w; feedStorm = k;           // shown in status
+  replayBase = slewTo(replayBase, clamp01(REPLAY_W_KP * k + REPLAY_W_WIND * w), REPLAY_SLEW, dt);
+
+  float peakTgt = 0.0f;
+  if (replaySurgePeak > 0.0f) {
+    if ((int32_t)(now - replaySurgeUntilMs) >= 0) {
+      replaySurgePeak *= expf(-dt / SURGE_DECAY_TAU);
+      if (replaySurgePeak < 0.02f) replaySurgePeak = 0.0f;
+    }
+    peakTgt = replaySurgePeak;
+  }
+  if (peakTgt > replaySurge) replaySurge = slewTo(replaySurge, peakTgt, REPLAY_SURGE_RISE, dt);
+  else replaySurge = peakTgt;
+
+  float s = max(replayBase, replaySurge);
+  replayInt = s;
+  if (s < 0.45f) replayRev = true; else if (s > 0.55f) replayRev = false;   // switch with a little hysteresis
+  jMode = 2; jitterOn = true;
+  jRpmLo = capRpm(lerpf(A_LO, B_LO, s), nullptr);
+  jRpmHi = capRpm(lerpf(A_HI, B_HI, s), nullptr);
+  jTMin = jTMax = lerpf(A_T, B_T, s);
+  jRev = replayRev;
+  accelLimit = constrain(lerpf(A_ACCEL, B_ACCEL, s), ACCEL_MIN, ACCEL_MAX);
+}
+
 static void sunTick() {
   uint32_t now = millis();
   if ((now - lastSunMs) < 20) return;
   float dt = (now - lastSunMs) * 1e-3f;
   lastSunMs = now;
   if (dt > 0.5f) dt = 0.5f;
+
+  if (replayMode) { replayTick(now, dt); return; }
 
   // Hands-off resume after the remote dial took over.
   if (!sunMode) {
@@ -667,13 +771,14 @@ static void cmdEstop() {
 }
 
 static void printStatus() {
+  char rdate[24]; replayDate(rdate, sizeof rdate);
   Serial.printf("status en=%d stopping=%d motors=%d dir=%d rpm_set=%.1f rpm_now=%.1f rpm_target=%.1f "
                 "accel=%.0f jitter=%d jmode=%s jit=%.2f jtau=%.2f jrev=%d jrpm=%.0f..%.0f jtime=%.1f..%.1f"
 #if ENABLE_REMOTE_DIAL
                 " remote=%d remote_seen=%d remote_age_ms=%ld"
 #endif
                 " mode=%s feed_age_ms=%ld wd=%.0f wdstop=%.0f wd_state=%s wind=%.2f storm=%.2f flare=%d flare_age_ms=%ld"
-                " surge=%.2f date=%s sun_rpm=%.1f sun_jit=%.2f resume=%.0f\n",
+                " surge=%.2f date=%s sun_rpm=%.1f sun_jit=%.2f resume=%.0f replay=%d rhours=%.1f rdate=%s rspeed=%.1f rint=%.2f\n",
                 enabled, stopping, NUM_MOTORS, dirSign, manualRpm,
                 velRad / RPM_TO_RAD, targetRad / RPM_TO_RAD, accelLimit,
                 jitterOn, JMODE_NAME[jMode], jSigma, jTau, jRev, jRpmLo, jRpmHi, jTMin, jTMax
@@ -682,7 +787,8 @@ static void printStatus() {
 #endif
                 , sunMode ? "sun" : "manual", feedEver ? (long)(millis() - lastFeedMs) : -1L, wdIdleS, wdStopS,
                 sunMode ? WD_NAME[wdState] : "off", feedWind, feedStorm, feedFlare,
-                flareAtMs ? (long)(millis() - flareAtMs) : -1L, surgeCur, feedDate, sunRpm, sunJit, resumeS
+                flareAtMs ? (long)(millis() - flareAtMs) : -1L, surgeCur, feedDate, sunRpm, sunJit, resumeS,
+                replayMode, replayPos / 60.0f, rdate, replaySpeed, replayInt
                 );
 }
 
@@ -710,6 +816,9 @@ static void printHelp() {
     "  feed wind <0..1>  centre speed (SUN_RPM_MIN..MAX)    feed storm <0..1>  jitter size and swell time\n"
     "  feed flare <0..3> 0 none, 1 C, 2 M, 3 X: visible jitter surge   feed date <ISO|LIVE>  display only\n"
     "  feed ping         heartbeat only\n"
+    "  mode replay       play the pre-loaded week (kick presets A to B by wind, Kp, flares); no host needed\n"
+    "  rspeed <0.1..120> replay speed, data minutes per second (default 6: the week in 28 min)\n"
+    "  rseek <hours>     jump the replay to hour 0..167 of the week\n"
     "  wd <5..3600>      seconds without a feed before easing to idle (default 120)\n"
     "  wdstop <10..86400> seconds without a feed before stop and release (default 1800)\n"
     "  resume <s>        seconds after the remote dial was last moved to return to sun mode (0 = never)\n"
@@ -726,7 +835,7 @@ static void handleLine(char *line) {
   char *a2 = strtok(nullptr, " \t,");
 
   static const char *const SUN_OWNED[] = {"rpm", "jit", "jtau", "jitter", "jmode", "jrev"};
-  if (sunMode) {
+  if (sunMode || replayMode) {
     for (const char *o : SUN_OWNED)
       if (!strcmp(cmd, o)) { Serial.printf("err sun mode drives %s; send 'mode manual' first\n", cmd); return; }
   }
@@ -736,10 +845,23 @@ static void handleLine(char *line) {
     if (e) Serial.printf("err %s\n", e); else Serial.println("ok feed");
     return;
   } else if (!strcmp(cmd, "mode")) {
-    if (!a1) { Serial.println("err mode needs sun or manual"); return; }
+    if (!a1) { Serial.println("err mode needs sun, replay or manual"); return; }
     if (!strcasecmp(a1, "sun")) { if (!sunMode) sunEnter(); Serial.println("ok mode sun (drivers start on the first feed)"); }
+    else if (!strcasecmp(a1, "replay")) { replayEnter(); Serial.println("ok mode replay (drivers start now)"); }
     else if (!strcasecmp(a1, "manual")) { sunLeave(); remoteTookOver = false; Serial.println("ok mode manual"); }
-    else Serial.println("err mode needs sun or manual");
+    else Serial.println("err mode needs sun, replay or manual");
+    return;
+  } else if (!strcmp(cmd, "rspeed")) {
+    if (!a1) { Serial.println("err rspeed needs data minutes per second"); return; }
+    replaySpeed = constrain(atof(a1), 0.1f, 120.0f);
+    Serial.printf("ok rspeed %.1f\n", replaySpeed);
+    return;
+  } else if (!strcmp(cmd, "rseek")) {
+    if (!a1) { Serial.println("err rseek needs hours 0..167"); return; }
+    replayPos = constrain(atof(a1), 0.0f, (SUN_WEEK_N - 2) / 60.0f) * 60.0f;
+    replayLast = (int)replayPos - 1;
+    replaySurgePeak = replaySurge = 0.0f;
+    Serial.printf("ok rseek %.1f h\n", replayPos / 60.0f);
     return;
   } else if (!strcmp(cmd, "wd")) {
     if (!a1) { Serial.println("err wd needs seconds"); return; }
@@ -898,9 +1020,10 @@ static void remotePoll() {
 
   bool spMoved = speedEngaged && abs(sp - lastSpeed) > REMOTE_DEADBAND;
   bool jiMoved = jitEngaged && abs(ji - lastJit) > REMOTE_DEADBAND;
-  if ((spMoved || jiMoved) && sunMode) {          // the dial takes over from sun mode
+  if ((spMoved || jiMoved) && (sunMode || replayMode)) {   // the dial takes over from sun / replay mode
+    bool wasSun = sunMode;
     sunLeave();
-    remoteTookOver = true;
+    remoteTookOver = wasSun;           // only sun mode comes back by itself
     Serial.println("sun: remote dial took over (mode manual)");
   }
   if (spMoved || jiMoved) remoteMovedMs = millis();
@@ -990,6 +1113,7 @@ void loop() {
 #if AUTOSTART
   if (autoStartPending && !sunMode && millis() >= AUTOSTART_DELAY_MS) cmdEnable(true);   // clears the flag
 #endif
+  if (bootReplayPending && millis() >= AUTOSTART_DELAY_MS) { bootReplayPending = false; replayEnter(); }
   sunTick();
   rampStep();
   phaseCheck();

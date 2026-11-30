@@ -27,6 +27,29 @@ A second sketch beside `../spinning_mirror/` (which is untouched and stays the m
 
 Any valid `feed` line (including `ping` and `date`) is a heartbeat.
 
+## Replay mode: a pre-loaded week, no host or live feed
+
+`mode replay` plays `sun_week.h` (one wind, Kp and flare sample per minute, 23 to 30 Nov 2026 from NOAA SWPC) from the device's own clock and loops. The drivers start at once (soft start). Nothing else is needed: no laptop, no feed lines, no watchdog.
+
+The data sets one **intensity** 0 to 1 (`0.65 x Kp + 0.35 x wind`, both normalised to that week, slewed at 0.25 per second). The kick settings are blended between the owner's two favourite presets:
+
+| intensity | `jmode kick`, jrange, jtime, jrev, accel |
+|---|---|
+| 0 (calm) | 35 to 125 rpm, 0.5 s, reversals on, accel 200 |
+| 1 (storm or flare) | 80 to 300 rpm, 0.2 s, one direction, accel 300 |
+
+Reversals switch off between intensity 0.45 and 0.55. A C, M or X flare onset in the data pushes the intensity up (0.80, 0.95, 1.0), holds it 4, 7 or 10 s, then lets it fall with a 3 s time constant, so it visibly shifts towards preset B. This week only had four C flares and no M or X, because it was a quiet week.
+
+- `rspeed <0.1..120>`: data minutes per real second (default 6: the week in 28 minutes).
+- `rseek <hours>`: jump to hour 0 to 167 of the week.
+- `status` adds `replay=`, `rhours=`, `rdate=`, `rspeed=` and `rint=`; `wind=` and `storm=` show the normalised data.
+- In replay `rpm`, `jit`, `jtau`, `jitter`, `jmode`, `jrev` are refused. `stop`, `estop`, `enable 0`, `mode manual`, or moving the remote dial leave replay (the dial does not bring it back by itself; send `mode replay`).
+- Preset B uses the full `MAX_SPINDLE_RPM` 300, so replay ignores the 200 rpm working ceiling of the OU sun mode. Kick mode is not bounded by `rpm x (1 + 2 jit)`; only the ramp and the hard cap limit it.
+- `BOOT_IN_REPLAY 1` starts replay `AUTOSTART_DELAY_MS` after power-up.
+- `NUM_MOTORS` is 2 in this sketch (the wall piece).
+
+To load a different week: `python3 firmware/host/make_sun_week.py --fetch --cache /tmp/sunweek` (downloads the NOAA files, writes `sun_week.h` and `firmware/host/fixtures/sun_week.csv`, which `sun_feed.py` can also replay). The wind feed only gives about 7 days, so this always loads the latest week.
+
 ## Safety
 
 - `MAX_SPINDLE_RPM` 300 and the accel cap are unchanged and still enforced in the ramp and in the final step-rate conversion.
