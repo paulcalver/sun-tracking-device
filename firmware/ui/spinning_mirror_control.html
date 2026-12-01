@@ -84,6 +84,12 @@
   </div>
 </div>
 
+<div class="card" id="ledCard" hidden>
+  <div class="ctl"><label for="led">LED strip (%)</label><input id="led" type="range" min="0" max="100" step="1" value="0"><output id="ledV">0</output></div>
+  <div class="row"><button id="ledOff">Off</button><button id="ledOn">Full</button></div>
+  <p class="note">Only with the LED firmware (spinning_mirror_sun_led). Percent goes through a gamma curve in the firmware.</p>
+</div>
+
 <div class="card">
   <div class="ctl"><label for="rpm">Speed (base rpm)</label><input id="rpm" type="range" min="0" max="300" step="1" value="0"><output id="rpmV">0</output></div>
   <div class="row" style="margin:6px 0">
@@ -219,6 +225,7 @@ function onStatus(line) {
   $('sEn').textContent = kv.en === '1' ? (kv.stopping === '1' ? 'stopping' : 'on') : 'off';
   $('sJit').textContent = kv.jitter === '1' ? kv.jmode : 'off';
   setMotors(+kv.motors); $('m2Row').hidden = +kv.motors < 2;
+  if (kv.led_target !== undefined) { $('ledCard').hidden = false; if (!ledBusy) setSlider('led', kv.led_target); }
   hist.push({ t: performance.now(), now, tgt });
   while (hist.length && performance.now() - hist[0].t > 20000) hist.shift();
   drawPlot();
@@ -234,6 +241,15 @@ function onStatus(line) {
 }
 function setSlider(id, v) { $(id).value = v; $(id + 'V').textContent = fmt(id, +v); }
 const fmt = (id, v) => ({ jit: v.toFixed(2), jtau: v.toFixed(2), jtmin: v.toFixed(2), jtmax: v.toFixed(2) }[id] ?? String(Math.round(v)));
+
+let ledBusy = false, ledTimer = 0;
+$('led').oninput = () => {
+  const v = $('led').value; $('ledV').textContent = v; ledBusy = true;
+  clearTimeout(ledTimer); ledTimer = setTimeout(() => { ledBusy = false; }, 600);
+  if (!$('led').sending) { $('led').sending = true; setTimeout(() => { $('led').sending = false; send('led ' + $('led').value); }, 80); }
+};
+$('ledOff').onclick = () => { setSlider('led', 0); send('led off'); };
+$('ledOn').onclick  = () => { setSlider('led', 100); send('led on'); };
 
 function setMotors(n) { $('n1').classList.toggle('on', n === 1); $('n2').classList.toggle('on', n === 2); }
 function pickMotors(n) {
