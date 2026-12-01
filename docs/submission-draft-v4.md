@@ -40,26 +40,29 @@ Alongside the physics sits a quieter aim that runs through my practice, includin
 
 My mid-term proposal was a different piece: hanging light-and-sound units. I moved away from it towards my ongoing research into light, time and natural forces, keeping its aim: differences that come from physical movement, not code.
 
-A three.js simulator compared a free hinge with driven alternatives; the free hinge won because only there is the movement not prescribed. Small brushless motors gave way to a 150 mm stepper test rig, as larger mirrors needed torque, and changes of speed, not top speed, made the flashes.
+Small brushless motors gave way to a 150 mm stepper test rig, as larger mirrors needed torque, and changes of speed, not top speed, made the flashes.
 
 [Fig. 2: brushless concept render and 150 mm test rig. *From brushless concept to stepper test rig.*]
 
 The final piece is six 100 mm mirrors on an aluminium rail. A NEMA 17 at each end drives three rings through chained belts, making lock-step physical as well as digital. Each acrylic mirror swings on a free axle in two small bearings. The hinge took the most iteration, a fraction of a millimetre at a time (Fig. 3). A XIAO ESP32-S3 drives two TMC2209 stepper drivers from one 100 kHz timer, so both motors step on the same tick.
 
-[Fig. 3: hinge test prints. *Bearing pockets at 9.10, 9.14 and 9.25 mm. All parts modelled in CadQuery and printed in PLA on a Bambu Lab P1S.*]
+The form follows industrial, functional design with a minimalist eye: an aluminium rail, exposed belts and bearings, nothing added for decoration. Most parts are printed in carbon-fibre PLA for its deep matte black, which recedes so that only the mirrors and their light stand out. The brackets for the LED strip are carbon-fibre ASA, which tolerates the strip's heat. A 24 V LED strip along the rail lights the mirrors, its brightness set by the controller.
+
+[Fig. 3: hinge test prints. *Bearing pockets at 9.10, 9.14 and 9.25 mm. All parts modelled in CadQuery and printed in PLA-CF and ASA-CF on a Bambu Lab P1S.*]
 [Fig. 4: belt chain and spindle blocks. *One motor, three rings, chained belts.*]
 [Fig. 5: mirror carrier. *A hidden weight pad lets each mirror rest level, so the piece starts in order.*]
 [Fig. 6: wiring diagram and electronics tray. *Controller and drivers in a sliding tray under the rail.*]
+[Fig. 7: detail of frame and mirror. *Matte PLA-CF against polished acrylic: the frame recedes, the mirrors catch the light.*]
 
 The motion comes from NASA's OMNI2 hourly data for solar cycle 24, 2008 to 2019 (King and Papitashvili, 2005). A calm sun gives slow, reversing jumps in speed, and storms give fast, one-way spinning. These jumps make the mirrors tumble.
 
-[Fig. 7: intensity over the replayed cycle. *Eleven years of space weather, minimum to minimum.*]
+[Fig. 8: intensity over the replayed cycle. *Eleven years of space weather, minimum to minimum.*]
 
 ## Reflection and Future Development
 
 The decisive step was to stop designing a drive for the mirrors and let them go free. I also learnt to simplify, from a motor per mirror and a wireless controller to two motors and no controls. [Your own view: what did not go as hoped?]
 
-Next, I would replace the lamp with sunlight, so the sun both drives the motion and makes the flashes. I would also let the disorder come from the universe itself: first cosmic ray counts from the Neutron Monitor Database, then a small muon detector, so particles passing through the room nudge the motors.
+Next, I would replace the LED strip with sunlight, so the sun both drives the motion and makes the flashes. I would also let the disorder come from the universe itself: first cosmic ray counts from the Neutron Monitor Database, then a small muon detector, so particles passing through the room nudge the motors.
 
 ## References
 
