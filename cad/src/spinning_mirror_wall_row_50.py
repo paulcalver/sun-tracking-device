@@ -147,6 +147,7 @@ EB_RIB_W, EB_RIB_H = 4.0, 9.0                            # inner rib along the t
 EB_IN_X, EB_IN_Y = EB_OVERALL_X - 2 * EB_WX, 55.0       # tray interior
 DT_D, DT_MOUTH, DT_ANG = 2.5, 2.4, 30.0                  # dovetail depth, ridge width at the plate, flank angle from vertical (30 degrees prints without support)
 DT_CL = 0.18                                             # sliding clearance on each flank (tune after a test print: a friction fit, no catch)
+EB_BACK_NOTCH_H = 5.0                                    # height of the cable / vent notch in the back rim of the tray
 EB_ZTOP = EB_ZIN1 - 0.3                                  # tray top edge, 0.3 under the plate
 if M100:
     EB_X0, EB_X1 = XSUM / 2 - EB_OVERALL_X / 2, XSUM / 2 + EB_OVERALL_X / 2
@@ -168,7 +169,8 @@ WAGO_L, WAGO_H, WAGO_D = 30.0, 8.4, 18.6
 EB_BB = (18.0, 100.0, 45.0)                              # half breadboard minus one power strip: 82 long, 45 wide, 8.5 thick, stuck flat to the tray floor, XIAO at the left end
 BB_T = 8.5
 EB_LEAD_DY = -20.0 if DESK else 0.0                      # desk option: the lead holes sit 20 mm behind the rail centre line (10 mm clear of the rail's back face), so the motor cables climb the back of the rail into its free back slot, not the bottom slot the feet use
-EB_LEAD_LX = (48.0, 84.0)                                # motor lead slots through the lid plate, over the two drivers
+EB_LEAD_LX = (48.0, 84.0) if DESK else (48.0, 161.0)    # motor lead slots through the lid plate. Wall piece: both outside the two M5 screw holes (the second one moved from lx 84, between the screws, to lx 161, the same 16.5 mm outside the right-hand screw as the first is outside the left-hand one; its lead runs on over the buck converter). Desk option: over the two drivers, as before
+EB_USB_W, EB_USB_H = 11.0 * 1.3, 4.6 * 1.3                  # USB-C socket slot 30 % bigger than the plug shell (14.3 x 6.0), so the cable's moulded plug and a bit of misalignment fit
 EB_USB_Z = 14.0                                          # USB-C socket centre above the floor (left wall, at the XIAO)
 EB_CORNERS = [(x, y) for x in (EB_X0 + EB_WALL + EB_POST / 2, EB_X1 - EB_WALL - EB_POST / 2) for y in (EB_Y0 + EB_WALL + EB_POST / 2, EB_Y1 - EB_WALL - EB_POST / 2)]
 EB_CUT_Z = (EB_ZIN0 + EB_ZIN1) / 2                         # connector height, -23.5
@@ -375,13 +377,14 @@ def eb_tray():
     if EB_DC_WALL > w:                                                           # thicker pad inside the back wall around the socket if its thread needs more than the wall
         b = b.union(box(ebx(EB_DC_LX) - 10, ebx(EB_DC_LX) + 10, EB_Y0 + w - 0.01, EB_Y0 + EB_DC_WALL + 0.01, EB_ZIN0 + EB_DC_Z - 10, EB_ZIN0 + EB_DC_Z + 10))
     b = b.cut(cyly(EB_DC_D / 2, EB_Y0 - 1, EB_Y0 + max(w, EB_DC_WALL) + 1, ebx(EB_DC_LX), EB_ZIN0 + EB_DC_Z))   # power in: panel-mount DC socket hole in the middle of the back wall (the wall side)
-    b = b.cut(box(EB_X0 - 1, EB_X0 + EB_WX + 1, Y_R - 5.5, Y_R + 5.5, EB_ZIN0 + EB_USB_Z - 2.3, EB_ZIN0 + EB_USB_Z + 2.3))     # USB-C panel socket in the left wall, at the XIAO: 11 x 4.6
+    b = b.cut(box(EB_X0 - 1, EB_X0 + EB_WX + 1, Y_R - EB_USB_W / 2, Y_R + EB_USB_W / 2, EB_ZIN0 + EB_USB_Z - EB_USB_H / 2, EB_ZIN0 + EB_USB_Z + EB_USB_H / 2))     # USB-C panel socket in the left wall, at the XIAO: 14.3 x 6.0
     for lx in EB_WAGO_LX:                                                        # Wago cradles: two thin walls either side of each block (lever face and back), the wire faces stay open
         for sgn in (-1, 1):
             xa = ebx(lx) + sgn * (WAGO_H / 2 + 0.2)
             b = b.union(box(min(xa, xa + sgn * 2.0), max(xa, xa + sgn * 2.0), Y_R - WAGO_D / 2 - 0.2, Y_R + WAGO_D / 2 + 0.2, EB_ZIN0 - 0.01, EB_ZIN0 + 14.0))
     for lx in (156.0, 163.0, 170.0, 177.0, 184.0, 191.0):                        # vent slots in the floor under the buck converter
         b = b.cut(box(ebx(lx) - 1.5, ebx(lx) + 1.5, Y_R - 12, Y_R + 12, EB_Z_LID - 1, EB_ZIN0 + 1))
+    b = b.cut(box(EB_X0 + EB_WX + EB_RIB_W + 1.0, EB_X1 - EB_WX - EB_RIB_W - 1.0, EB_Y0 - 1.0, EB_Y0 + w + 0.5, EB_ZTOP - EB_BACK_NOTCH_H, EB_ZTOP + 1.0))   # notch in the back rim (wall side) between the end-wall ribs: the motor cables pass through it as the tray slides back onto the plate, and it ventilates the box; it prints open on the bed face, no overhang
     return b
 
 
@@ -414,7 +417,7 @@ def electronics_box():
         if EB_DC_WALL > w:                                                       # thicker pad inside the back wall around the socket if its thread needs more than the wall
             b = b.union(box(ebx(EB_DC_LX) - 10, ebx(EB_DC_LX) + 10, EB_Y0 + w - 0.01, EB_Y0 + EB_DC_WALL + 0.01, EB_CUT_Z - 10, EB_CUT_Z + 10))
         b = b.cut(cyly(EB_DC_D / 2, EB_Y0 - 1, EB_Y0 + max(w, EB_DC_WALL) + 1, ebx(EB_DC_LX), EB_CUT_Z))      # power in: panel-mount DC socket hole in the back wall (the wall side), so the supply cable leaves the box and runs down the wall
-        b = b.cut(box(EB_X1 - w - 1, EB_X1 + 1, Y_R - 5.5, Y_R + 5.5, EB_ZIN1 - EB_USB_Z - 2.3, EB_ZIN1 - EB_USB_Z + 2.3))     # USB-C panel socket at the XIAO, 11 x 4.6
+        b = b.cut(box(EB_X1 - w - 1, EB_X1 + 1, Y_R - EB_USB_W / 2, Y_R + EB_USB_W / 2, EB_ZIN1 - EB_USB_Z - EB_USB_H / 2, EB_ZIN1 - EB_USB_Z + EB_USB_H / 2))     # USB-C panel socket at the XIAO, 14.3 x 6.0
         for xc in (ebx(EB_LEAD_LX[0]), ebx(EB_LEAD_LX[1])):                                  # motor leads leave through the top plate, straight up into the rail's bottom slot: a 13 x 7 mm slot hole (the 4-pin plug passes through), clear of the M5 mounts
             b = b.cut(cq.Workplane("XY").workplane(offset=EB_ZIN1 - 1).center(xc, Y_R).slot2D(13.0, 7.0).extrude(8.0))
         for lx in EB_WAGO_LX:                                                    # Wago cradles hang from the top plate: two thin walls either side of each block (lever face and back), the wire faces stay open
@@ -667,7 +670,7 @@ def bom_rows(n):
           [("buy", "Perfboard 70 x 90 mm, mounting holes 82 x 62 mm, with female header sockets for the ESP32 and drivers", 1, "check the hole spacing of your board")]),
         *([("buy", "Panel-mount DC socket for a 5.5 x 2.1 mm plug (24 V in)", 1, f"part not chosen yet; the hole is {EB_DC_D:g} mm through a {EB_DC_WALL:g} mm back wall (both parameters in the script, EB_DC_D and EB_DC_WALL); room behind it for the nut")] if M100 else
           [("buy", "Female DC power adapter, 2.1 mm jack to screw terminal block (The Pi Hut)", 1, "no panel flange: it sits behind the 12 mm hole in the " + ("back (wall side)" if DUAL else "right-hand") + " wall, so glue or clip it in; check the socket diameter" + ("; the box is only 31 mm from the wall, so a long barrel plug will not fit: use a right-angle plug, or cut the plug off the supply lead and wire it to the terminal directly" if DUAL else ""))]),
-        ("buy", "USB-C panel-mount extension cable (11 x 4.6 mm slot)", 1, "right-hand end wall of the box"),
+        ("buy", "USB-C panel-mount extension cable (14.3 x 6.0 mm slot)", 1, "right-hand end wall of the box"),
         *([] if M100 else [("buy", "Rubber grommet for a 14 mm hole", R, "one per motor lead, " + ("one in each end wall of the box" if DUAL else "left-hand wall of the box"))]),
         ("buy", f"GT2 20T {int(SPIN_D)} mm bore double-head pulley for 6 mm belt" + (" (Technobots 6001-073)" if M100 else " (Technobots 6001-071)"), U + 2, "two toothed bands, set screw in the centre boss, about 28 mm long (check on arrival); 2 spare"),
         ("buy", "GT2 20T 5 mm bore single pulley for 6 mm belt (Technobots 6001-002)", R + 1, "motor pulleys plus a spare" if multi else "motor pulley plus a spare"),
