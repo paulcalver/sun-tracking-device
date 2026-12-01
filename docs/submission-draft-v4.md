@@ -4,7 +4,7 @@ Square brackets mark things for you to check or fill in. Captions are kept short
 
 ---
 
-# [Title]
+# Order + Noise
 
 By Paul Calver
 
