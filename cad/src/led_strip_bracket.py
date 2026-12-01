@@ -6,8 +6,7 @@ One 24 V warm-white COB strip fills the full 870 mm rail width (X = -85 to 785) 
 diffuser cover; profile drawing: 12 mm inner width, small clip grooves low on the outer sides). Printed ASA-CF brackets hold it out in front of the
 mirrors: three standard brackets in the middle (STD_X) and an end bracket at each end of the same size, mirror images of each other. The lead end is at
 X = 785 (the LEFT end as you face the piece; the front view in the main model runs X right to left), the plain end at X = -85.
-Each bracket reuses the spot holder's clamp: a back plate on an M5 slide-in T-nut and an M5 x 8 screw in the rail's FRONT (viewer-side) slot, a key rib in
-the slot opening, and an arm 58 mm forward (room for an L-key at the screw). The arm ends in a U pocket, tilted 63 degrees up at the ring centre, that the
+Each bracket reuses the spot holder's clamp: a back plate on an M5 slide-in T-nut and an M5 x 8 screw in the rail's FRONT (viewer-side) slot, and an arm 58 mm forward (room for an L-key at the screw). The arm ends in a U pocket, tilted 63 degrees up at the ring centre, that the
 channel slides into along the rail from the plain end; two small lips over the channel's top corners hold it in the pocket (no screws, no ties). The lead end has two small stop
 tabs in the pocket corners that the channel butts against. The strip's 150 mm lead leaves the channel end between the tabs and lies in an open groove cut into
 the outer face of that bracket (down the body, back along the arm and plate); a cable tie round the arm holds it. It leaves in free air past the plate's back face,
@@ -65,7 +64,8 @@ CH_CLR = 0.3                    # pocket clearance each side of the channel (pri
 # --- bracket
 PL_W, PL_T, PL_H = sp.PL_W, sp.PL_T, sp.PL_H     # clamp plate, as the spot holder
 SCREW_D, SCREW_CB_D, SCREW_CB_DEPTH = sp.SCREW_D, sp.SCREW_CB_D, sp.SCREW_CB_DEPTH
-KEY_RIB_L, KEY_RIB_W, KEY_RIB_H = sp.KEY_RIB_L, sp.KEY_RIB_W, sp.KEY_RIB_H
+KEY_RIB_W, KEY_RIB_H = 5.8, 1.6        # two key blocks in the 6.2 mm slot opening, one either side of the screw (the single 14 mm rib round the screw stopped the bracket seating)
+KEY_X0, KEY_X1, KEY_CH = 6.5, 12.0, 0.4   # each block spans 6.5 to 12 mm from the screw centre (the 10 mm wide M5 T-nut covers 5 mm either side of the screw, plus 1.5 mm clear), tip edges chamfered
 ARM_L, ARM_T = 58.0, 6.0     # arm reach 58 mm: the body starts about 44 mm in front of the screw head, room for a 4 mm L-key (short leg 25 mm) to turn the M5 screw
 BK_W = 24.0                     # bracket body length along the rail (the pocket runs through it)
 WALL = 2.0                      # pocket side wall
@@ -108,6 +108,15 @@ def tear_x(r, y0, y1, z, sign=-1):
     return c.union(tri)
 
 
+def key_blocks():
+    out = None
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * KEY_X0, sx * KEY_X1))
+        blk = box(x0, x1, Y_F - KEY_RIB_H, Y_F, SLOT_Z - KEY_RIB_W / 2, SLOT_Z + KEY_RIB_W / 2).faces("<Y").chamfer(KEY_CH)
+        out = blk if out is None else out.union(blk)
+    return out
+
+
 def bracket():
     plate = box(-PL_W / 2, PL_W / 2, Y_F, Y_F + PL_T, 0, PL_H)
     arm = box(-BK_W / 2, BK_W / 2, Y_F + PL_T - 1.0, YC, 0, ARM_T)      # as wide as the plate and body: one extruded profile
@@ -119,8 +128,8 @@ def bracket():
         pts = [(sy * yw, zt), (sy * (yw - LIP_OVER), zt), (sy * (yw - LIP_OVER), zt - LIP_T), (sy * yw, zt - LIP_T - LIP_OVER)]
         lip = cq.Workplane("YZ", origin=(-BK_W / 2, 0, 0)).polyline(pts).close().extrude(BK_W)
         b = b.union(tilt(lip))
-    # clamp, as the spot holder: key rib in the slot opening, M5 through the plate with a recessed head
-    b = b.union(box(-KEY_RIB_L / 2, KEY_RIB_L / 2, Y_F - KEY_RIB_H, Y_F, SLOT_Z - KEY_RIB_W / 2, SLOT_Z + KEY_RIB_W / 2))
+    # clamp, as the spot holder: key blocks in the slot opening either side of the screw, M5 through the plate with a recessed head
+    b = b.union(key_blocks())
     b = b.cut(tear_x(SCREW_D / 2, Y_F - KEY_RIB_H - 1, Y_F + PL_T + 1, SLOT_Z))
     b = b.cut(tear_x(SCREW_CB_D / 2, Y_F + PL_T - SCREW_CB_DEPTH, Y_F + PL_T + 1, SLOT_Z))
     return b
@@ -139,7 +148,7 @@ def end_bracket(lead):
         zt, yw = WALL_H, PW
         pts = [(sy * yw, zt), (sy * (yw - LIP_OVER), zt), (sy * (yw - LIP_OVER), zt - LIP_T), (sy * yw, zt - LIP_T - LIP_OVER)]
         b = b.union(tilt(cq.Workplane("YZ", origin=(E_X0, 0, 0)).polyline(pts).close().extrude(E_X1 - E_X0)))
-    b = b.union(box(-KEY_RIB_L / 2, KEY_RIB_L / 2, Y_F - KEY_RIB_H, Y_F, SLOT_Z - KEY_RIB_W / 2, SLOT_Z + KEY_RIB_W / 2))
+    b = b.union(key_blocks())
     b = b.cut(tear_x(SCREW_D / 2, Y_F - KEY_RIB_H - 1, Y_F + PL_T + 1, SLOT_Z))
     b = b.cut(tear_x(SCREW_CB_D / 2, Y_F + PL_T - SCREW_CB_DEPTH, Y_F + PL_T + 1, SLOT_Z))
     if lead:
