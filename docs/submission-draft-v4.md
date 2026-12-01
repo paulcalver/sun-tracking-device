@@ -60,9 +60,11 @@ The motion comes from NASA's OMNI2 hourly data for solar cycle 24, 2008 to 2019 
 
 ## Reflection and Future Development
 
-The decisive step was to stop designing a drive for the mirrors and let them go free. I also learnt to simplify, from a motor per mirror and a wireless controller to two motors and no controls. [Your own view: what did not go as hoped?]
+I began wanting to make something that held control and freedom together, and it took a while to find out how. My first design was a simple device that pointed at the sun, an idea I will develop elsewhere. But I wanted something with more immediate energy, to play with the questions of control in Hawking and Lawrence. The free hinge was the answer: exact control of the rings, and none at all of the mirrors. [Confirm or replace: the first time you saw the mirrors drift apart.]
 
-Next, I would replace the LED strip with sunlight, so the sun both drives the motion and makes the flashes. I would also let the disorder come from the universe itself: first cosmic ray counts from the Neutron Monitor Database, then a small muon detector, so particles passing through the room nudge the motors.
+I also had to keep pulling myself back from complexity. The piece began with a motor per mirror, a wireless controller and dials, and at times I was adding data faster than meaning. It ended with two motors, belts, one data set and no controls, and it is better for it. [What did not go as hoped?]
+
+If I make it again, I want it outside, or in a window, with sunlight in place of the LED strip, so the sun both drives the motion and makes the flashes. I would also let the disorder come from the universe itself: first cosmic ray counts from the Neutron Monitor Database, then a small muon detector, so particles passing through the room nudge the motors.
 
 ## References
 
