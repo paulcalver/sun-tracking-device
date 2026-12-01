@@ -20,7 +20,7 @@ Six round mirrors hang in rings along a rail. The rings turn together, exactly t
 
 *Order, and what slips out of it.*
 
-Two stepper motors on one clock turn every ring through belts and pulleys. Eleven years of the sun's weather, played back in two hours, sets their pace.
+Two stepper motors turn every ring through belts and pulleys, keeping time not to a clock but to the sun's weather: eleven years of it, played back in two hours.
 
 Every part of it obeys the same laws. As a mirror passes through the right angle, light reaches you as a single flash. Where you stand decides which flashes are yours, and the person beside you is watching a different piece. Whether the drift could ever be calculated, or whether a formula that holds everything is our wish rather than the world's, the work leaves open.
 
@@ -28,7 +28,7 @@ Every part of it obeys the same laws. As a mirror passes through the right angle
 
 The work grew from two books read side by side: Stephen Hawking's *A Brief History of Time* (1988) and Neil Lawrence's *The Atomic Human* (2024). Both return to Laplace's demon (Laplace, 1814).
 
-Hawking shows how this came undone. Heisenberg's uncertainty principle forbids measuring a particle's position and speed exactly at once, ending Laplace's dream of determinism (Hawking, 1988, p. [?]). Even with complete laws, we cannot solve Newton's equations exactly for three bodies (p. [?]). Hawking then sets out three possibilities:
+Hawking shows how this came undone. Heisenberg's uncertainty principle forbids measuring a particle's position and speed exactly at once, ending Laplace's dream of determinism (Hawking, 1988, p. [?]). Even with complete laws, we cannot solve Newton's equations exactly for three bodies (p. [?]). Hawking sets out three possibilities:
 
 - a complete unified theory that we will one day find;
 - "no ultimate theory of the universe, just an infinite sequence of theories that describe the universe more and more accurately" (p. [?]);
@@ -36,7 +36,7 @@ Hawking shows how this came undone. Heisenberg's uncertainty principle forbids m
 
 The second and third interest me most: perhaps the single neat formula is a human wish rather than a property of the world.
 
-Lawrence notes that Laplace himself turned straight from the demon to our ignorance, and to probability as a way to live with it. Lawrence calls this gap Laplace's gremlin (Lawrence, 2024, p. [?]).
+Lawrence names the gap between the demon's knowledge and our own ignorance Laplace's gremlin (Lawrence, 2024, p. [?]).
 
 The piece stages both. The rings are the demon: computed, repeatable, in lock-step. The mirrors are the gremlin: each receives identical input at the same instant, yet tiny differences in friction, mass and tolerance send each somewhere different. It is classical mechanics, deterministic in principle and unpredictable in practice. The sun sits between the two: we can compute its position years ahead, yet cannot reliably forecast its storms.
 
@@ -48,6 +48,8 @@ The work belongs to kinetic art of repeated simple mechanisms: in Zimoun's insta
 
 ## Technical Implementation
 
+My mid-term proposal was a different piece: hanging light-and-sound units. I moved away from it to bring the project closer to my ongoing research into light, time and natural forces, keeping its central aim: differences that come from physical movement, not code.
+
 The first concept was a mirror on a free hinge inside a spinning ring. A three.js simulator compared it with geared and air-driven alternatives; the free hinge won because only there is the mirror's movement not prescribed. Early designs used small brushless motors; a 150 mm stepper test rig followed, as larger mirrors needed torque, and changes of speed, not top speed, made the flashes.
 
 [Fig. 2: brushless concept render and 150 mm test rig. *From brushless concept to stepper test rig.*]
@@ -58,7 +60,7 @@ The final piece is six 100 mm mirrors on an 870 mm aluminium rail. A NEMA 17 at 
 [Fig. 4: belt chain and spindle blocks. *One motor, three rings, chained belts.*]
 [Fig. 5: mirror carrier. *A hidden weight pad lets each mirror rest level, so the piece starts in order.*]
 
-A Seeed XIAO ESP32-S3 drives two TMC2209 stepper drivers at 24 V. A 100 kHz timer sends both motors' step pulses in one register write, so they move on the same tick. Acceleration is ramped, speed is capped at 300 rpm, and the piece starts by itself at power-up.
+A Seeed XIAO ESP32-S3 drives two TMC2209 stepper drivers at 24 V. A 100 kHz timer sends both motors' step pulses in one register write, so they move on the same tick. Speed is capped at 300 rpm, and the piece starts by itself at power-up.
 
 [Fig. 6: wiring diagram and electronics tray. *Controller and drivers in a sliding tray under the rail.*]
 
@@ -68,7 +70,7 @@ The motion comes from NASA's OMNI2 hourly data for solar cycle 24, 2008 to 2019 
 
 ## Reflection and Future Development
 
-The decisive step was to stop designing a drive for the mirrors and let them go free. Making that freedom work, print by print, took most of my time. I also learnt to simplify. The piece began with a motor per mirror, a wireless controller and dials. It ended with two motors, belts and no controls, and is better for it. Equally, any changing speed would make the mirrors tumble: the sun earns its place through meaning, not mechanical need. [Your own view: what did not go as hoped?]
+The decisive step was to stop designing a drive for the mirrors and let them go free. I also learnt to simplify. The piece began with a motor per mirror, a wireless controller and dials. It ended with two motors, belts and no controls, and is better for it. Equally, any changing speed would make the mirrors tumble: the sun earns its place through meaning, not mechanical need. [Your own view: what did not go as hoped?]
 
 Next, I would replace the lamp with sunlight, in a window or outdoors, so the sun both drives the motion and makes the flashes. I would also like the disorder to come directly from the universe. A first step would be cosmic ray counts from the Neutron Monitor Database (NMDB), which fall when an active sun shields Earth and rise at solar minimum. A later step would be a small muon detector, so particles passing through the room nudge the motors.
 
