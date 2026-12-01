@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 1045" width="1020" height="1045" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 1170" width="1020" height="1170" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
 <style>
 text{font-size:13px;fill:#1d232a}
 .s{font-size:11px;fill:#55606b}
 .b{font-weight:600}
 .box{fill:#f3f5f7;stroke:#44505c;stroke-width:1.5}
 .w{fill:none;stroke-width:2.5;stroke-linecap:round}
-.red{stroke:#d63031}.blk{stroke:#111}.org{stroke:#e08a1e}.blu{stroke:#2a6fd6}.pur{stroke:#8a4fc7}.grn{stroke:#2a9d4a}
+.red{stroke:#d63031}.blk{stroke:#111}.org{stroke:#e08a1e}.blu{stroke:#2a6fd6}.pur{stroke:#8a4fc7}.grn{stroke:#2a9d4a}.yel{stroke:#c9a400}
 </style>
-<rect width="1020" height="1045" fill="#ffffff"/>
+<rect width="1020" height="1170" fill="#ffffff"/>
 <text x="30" y="32" class="b" style="font-size:16px">100 mm wall piece: two NEMA 17s, one DC input (8 to 32 V, drivers 28 V max)</text>
 <g class="s">
 <line x1="620" y1="26" x2="650" y2="26" class="w red"/><text x="656" y="30">+V in</text>
@@ -124,7 +124,7 @@ text{font-size:13px;fill:#1d232a}
 <text x="252" y="388" text-anchor="end" class="s">D5 (GPIO6) EN (both)</text>
 <text x="252" y="598" text-anchor="end" class="s">D3 (GPIO4) STEP 2</text>
 <text x="252" y="623" text-anchor="end" class="s">D4 (GPIO5) DIR 2</text>
-<text x="52" y="670" class="s">STEP 1 and 2 carry identical</text><text x="52" y="684" class="s">pulses (one register write)</text>
+<text x="52" y="690" class="s">STEP 1 and 2 carry identical pulses</text>
 <text x="351" y="441" text-anchor="middle" class="s">2.2k</text>
 <rect x="336" y="444" width="30" height="12" fill="#fff" stroke="#e08a1e" stroke-width="2"/>
 <text x="351" y="472" text-anchor="middle" class="s">pull-up</text>
@@ -138,8 +138,37 @@ text{font-size:13px;fill:#1d232a}
 <text x="310" y="796" class="s">Pins reserved; firmware hook only.</text>
 
 <circle cx="560" cy="284" r="4.2" fill="#111"/><text x="300" y="275" class="s">GND tie (dot): Wago GND to breadboard GND rail</text>
+
+<!-- LED lighting (planned) -->
+<text x="252" y="660" text-anchor="end" class="s">D8 (GPIO7) LED PWM</text>
+<path d="M260 656 H630 V742 H640" class="w blu"/>
+<circle cx="440" cy="656" r="3.4" fill="#2a6fd6"/>
+<path d="M440 656 V664 M440 690 V700" class="w blu"/>
+<rect x="434" y="664" width="12" height="26" fill="#fff" stroke="#2a6fd6" stroke-width="2"/>
+<path d="M430 702 H450 M434 707 H446 M438 712 H442" stroke="#111" stroke-width="2"/>
+<text x="458" y="678" class="s">10k pull-down to GND (optional)</text><text x="458" y="692" class="s">(off while the XIAO boots)</text>
+<path d="M612 760 H640" class="w red"/><path d="M612 778 H640" class="w blk"/>
+<circle cx="612" cy="760" r="3.4" fill="#d63031"/><circle cx="612" cy="778" r="3.4" fill="#111"/>
+<rect x="640" y="712" width="180" height="108" rx="6" class="box"/>
+<text x="650" y="728" class="b">Gravity MOSFET (DFR0457)</text>
+<text x="650" y="746" class="s">signal from D8 (pin 1)</text>
+<text x="650" y="764" class="s">VIN: +V Wago (5th way)</text>
+<text x="650" y="782" class="s">GND: GND Wago (5th way)</text>
+<text x="650" y="800" class="s">P-channel high side, opto input</text>
+<text x="650" y="814" class="s">Gravity VCC pin not used</text>
+<text x="812" y="740" text-anchor="end" class="s">VOUT</text>
+<path d="M820 742 H860" class="w red"/>
+<path d="M840 760 H860" class="w blk"/>
+<circle cx="840" cy="760" r="3.4" fill="#111"/>
+<rect x="860" y="712" width="140" height="108" rx="6" class="box"/>
+<text x="870" y="728" class="b">24 V COB strip</text>
+<text x="870" y="746" class="s">+ from Gravity VOUT</text>
+<text x="870" y="764" class="s">- to GND Wago (5th way)</text>
+<text x="870" y="794" class="s">warm white 3000 K,</text>
+<text x="870" y="808" class="s">8 mm, 820 mm, 11 W</text>
+
 <!-- notes -->
-<rect x="30" y="830" width="960" height="192" rx="6" fill="#fafbfc" stroke="#c8d0d8"/>
+<rect x="30" y="830" width="960" height="322" rx="6" fill="#fafbfc" stroke="#c8d0d8"/>
 <text x="42" y="850" class="b">Notes</text>
 <text x="42" y="868" class="s">Power: supply, DC socket, two Wagos (+V, GND; the socket's GND goes into the GND Wago), then each driver's + and GND screws with 100 uF across. Power wires 22 AWG, logic 26 AWG.</text>
 <text x="42" y="884" class="s">Buck: Klnuoxj 12/24 V to 5 V (8-32 V in, red to +V Wago, black to GND Wago). Its fixed USB-C lead goes into the XIAO, no diode. To program, unplug it; never both.</text>
@@ -151,4 +180,11 @@ text{font-size:13px;fill:#1d232a}
 <text x="42" y="984" class="s">Meter the barrel polarity first (centre-positive is usual, not checked). Two motors draw about 1.5 to 2 A, so keep accel modest. Add 470 uF 25 V+ across the Wago rails.</text>
 <text x="42" y="998" class="s">Check the buck's USB-C lead reads 5 V with the battery connected before the XIAO is plugged in. D-Tap (11 to 16.8 V raw): more torque, needs a fuse. About 4 h run time.</text>
 <text x="42" y="1016" class="s">Ground: the socket's GND goes into the GND Wago, not the breadboard. One wire from the GND Wago to the breadboard GND rail ties the logic ground.</text>
+<text x="42" y="1036" class="b">Lighting (planned, nothing bought or tested): 24 V warm white COB strip, switched by a Gravity MOSFET controller</text>
+<text x="42" y="1052" class="s">Checked against DFRobot's V1.0 schematic: a P-channel high-side switch, so VOUT is the switched +24 V. VIN to the +V Wago, GND to the GND Wago, strip + to VOUT, strip - to the GND Wago.</text>
+<text x="42" y="1068" class="s">Gravity 3-pin: 1 signal from D8 (GPIO7; not D6, GPIO43 is UART TX), 2 VCC (not connected on the board, leave open), 3 GND. The input drives an optocoupler LED via 470 ohm, about 5 mA.</text>
+<text x="42" y="1084" class="s">Rated 0 to 1 kHz (the optocoupler is slow): use PWM at about 500 Hz. 44 x 32 mm, mounting place not decided. A 10k pull-down on D8 is optional; the optocoupler keeps the strip off.</text>
+<text x="42" y="1100" class="s">No flyback diode for a resistive strip; the gate is clamped by a 12 V zener, so 24 V is fine. Terminals read from the schematic, not the board: meter VOUT on the first test.</text>
+<text x="42" y="1116" class="s">About 11 W at 24 V (0.45 A for 820 mm at 13 W/m, 1270 lm/m, CRI over 90): raise the bench supply limit to about 4 A. A 12 V battery would run the strip at about half brightness.</text>
+<text x="42" y="1132" class="s">Switch the 24 V off before connecting or unplugging the strip. Use 22 AWG for the strip feed and a connector rated for the current when joining lengths.</text>
 </svg>
