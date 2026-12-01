@@ -52,6 +52,7 @@
 #include <Arduino.h>
 #include "soc/gpio_reg.h"
 #include <time.h>
+#include "sun_cycle.h"     // 11 years of hourly data (made by firmware/host/make_sun_cycle.py)
 #include "sun_week.h"      // one week of pre-loaded sun data (made by firmware/host/make_sun_week.py)
 
 // ----------------------------------------------------------------------------
@@ -202,6 +203,13 @@ constexpr float SUN_JIT_MAX     = 0.80f;    // never above the jit command's own
 // ignores the 200 rpm working ceiling that the ou-based sun mode keeps.
 // 1 = boot into replay (drivers start AUTOSTART_DELAY_MS after power-up).
 #define BOOT_IN_REPLAY 1
+// Replay data sets: 0 = "week" (last week, 1 sample per minute), 1 = "cycle" (solar cycle 24,
+// Dec 2008 to Dec 2019, 1 sample per hour). Switch while running with `rdata week|cycle`.
+#define REPLAY_DATA_DEFAULT 1
+constexpr float REPLAY_SPEED_CYCLE = 800.0f;   // data minutes per real second: the 11 years take about 2 h
+constexpr float CYCLE_W_KP   = 0.45f;          // cycle intensity = 0.45 Kp + 0.20 wind + 0.35 sunspot number
+constexpr float CYCLE_W_WIND = 0.20f;          // (the sunspot term is what carries the 11-year rise and fall)
+constexpr float CYCLE_W_SSN  = 0.35f;
 constexpr float REPLAY_SPEED_DEFAULT = 6.0f;   // data minutes per real second: the week takes 28 min
 constexpr float REPLAY_W_KP   = 0.65f;         // intensity = 0.65 * Kp + 0.35 * wind (both week-relative)
 constexpr float REPLAY_W_WIND = 0.35f;
@@ -533,8 +541,9 @@ static uint32_t lastSunMs = 0;
 
 // ---- replay state ----
 static bool     replayMode   = false;
-static float    replaySpeed  = REPLAY_SPEED_DEFAULT;   // data minutes per real second
-static float    replayPos    = 0.0f;                   // data minute, 0..SUN_WEEK_N
+static uint8_t  replayData   = REPLAY_DATA_DEFAULT;    // 0 week, 1 cycle
+static float    replaySpeed  = REPLAY_DATA_DEFAULT ? REPLAY_SPEED_CYCLE : REPLAY_SPEED_DEFAULT;   // data minutes per real second
+static float    replayPos    = 0.0f;                   // data minute since the set's start
 static int      replayLast   = -1;                     // last data minute whose flare was handled
 static float    replayBase   = 0.0f;                   // slewed intensity from wind and Kp
 static float    replaySurge  = 0.0f, replaySurgePeak = 0.0f;
@@ -542,6 +551,15 @@ static uint32_t replaySurgeUntilMs = 0;
 static bool     replayRev    = true;
 static float    replayInt    = 0.0f;                   // intensity now (0 = preset A, 1 = preset B)
 static bool     bootReplayPending = BOOT_IN_REPLAY;
+
+static const char *const REPLAY_DATA_NAME[2] = {"week", "cycle"};
+static inline int      repN()     { return replayData ? SUN_CYCLE_N : SUN_WEEK_N; }
+static inline float    repStep()  { return replayData ? 60.0f : 1.0f; }      // data minutes per sample
+static inline float    repTotal() { return repN() * repStep(); }              // data minutes in the set
+static inline uint8_t  repWind(int i)  { return pgm_read_byte(replayData ? &SUN_CYCLE_WIND[i]  : &SUN_WEEK_WIND[i]); }
+static inline uint8_t  repKp(int i)    { return pgm_read_byte(replayData ? &SUN_CYCLE_KP[i]    : &SUN_WEEK_KP[i]); }
+static inline uint8_t  repFlare(int i) { return pgm_read_byte(replayData ? &SUN_CYCLE_FLARE[i] : &SUN_WEEK_FLARE[i]); }
+static inline uint8_t  repSsn(int i)   { return replayData ? pgm_read_byte(&SUN_CYCLE_SSN[i]) : 0; }
 
 static float slewTo(float cur, float tgt, float rate, float dt) {
   float d = tgt - cur, m = rate * dt;
@@ -586,7 +604,7 @@ static void sunTrigger(int cls) {
 }
 
 static void replayDate(char *out, size_t n) {
-  time_t t = (time_t)SUN_WEEK_START_EPOCH + (time_t)(replayPos * 60.0f);
+  time_t t = (time_t)(replayData ? SUN_CYCLE_START_EPOCH : SUN_WEEK_START_EPOCH) + (time_t)(replayPos * 60.0f);
   struct tm tmv; gmtime_r(&t, &tmv);
   strftime(out, n, "%Y-%m-%dT%H:%MZ", &tmv);
 }
@@ -594,7 +612,7 @@ static void replayDate(char *out, size_t n) {
 static void replayEnter() {
   sunMode = false; sunWaitFeed = false; remoteTookOver = false;
   replayMode = true;
-  replayLast = (int)replayPos - 1;
+  replayLast = (int)(replayPos / repStep()) - 1;
   replayBase = replaySurge = replaySurgePeak = 0.0f;
   replayRev = true;
   dirSign = 1;
@@ -621,14 +639,17 @@ static void replayFlare(int cls) {
 
 static void replayTick(uint32_t now, float dt) {
   replayPos += dt * replaySpeed;
-  while (replayPos >= (float)SUN_WEEK_N) { replayPos -= (float)SUN_WEEK_N; replayLast = -1; }
-  int idx = (int)replayPos;
-  for (int i = replayLast + 1; i <= idx; i++) replayFlare(pgm_read_byte(&SUN_WEEK_FLARE[i]));
+  while (replayPos >= repTotal()) { replayPos -= repTotal(); replayLast = -1; }
+  int idx = (int)(replayPos / repStep());
+  if (idx >= repN()) idx = repN() - 1;
+  for (int i = replayLast + 1; i <= idx; i++) replayFlare(repFlare(i));
   replayLast = idx;
-  float w = pgm_read_byte(&SUN_WEEK_WIND[idx]) / 255.0f;
-  float k = pgm_read_byte(&SUN_WEEK_KP[idx]) / 255.0f;
+  float w = repWind(idx) / 255.0f;
+  float k = repKp(idx) / 255.0f;
   feedWind = w; feedStorm = k;           // shown in status
-  replayBase = slewTo(replayBase, clamp01(REPLAY_W_KP * k + REPLAY_W_WIND * w), REPLAY_SLEW, dt);
+  float base = replayData ? CYCLE_W_KP * k + CYCLE_W_WIND * w + CYCLE_W_SSN * (repSsn(idx) / 255.0f)
+                          : REPLAY_W_KP * k + REPLAY_W_WIND * w;
+  replayBase = slewTo(replayBase, clamp01(base), REPLAY_SLEW, dt);
 
   float peakTgt = 0.0f;
   if (replaySurgePeak > 0.0f) {
@@ -843,7 +864,7 @@ static void printStatus() {
                 " remote=%d remote_seen=%d remote_age_ms=%ld"
 #endif
                 " mode=%s feed_age_ms=%ld wd=%.0f wdstop=%.0f wd_state=%s wind=%.2f storm=%.2f flare=%d flare_age_ms=%ld"
-                " surge=%.2f date=%s sun_rpm=%.1f sun_jit=%.2f resume=%.0f replay=%d rhours=%.1f rdate=%s rspeed=%.1f rint=%.2f led=%.0f led_target=%.0f\n",
+                " surge=%.2f date=%s sun_rpm=%.1f sun_jit=%.2f resume=%.0f replay=%d rhours=%.1f rdate=%s rspeed=%.1f rint=%.2f rdata=%s led=%.0f led_target=%.0f\n",
                 enabled, stopping, NUM_MOTORS, dirSign, manualRpm,
                 velRad / RPM_TO_RAD, targetRad / RPM_TO_RAD, accelLimit,
                 jitterOn, JMODE_NAME[jMode], jSigma, jTau, jRev, jRpmLo, jRpmHi, jTMin, jTMax
@@ -853,7 +874,7 @@ static void printStatus() {
                 , sunMode ? "sun" : "manual", feedEver ? (long)(millis() - lastFeedMs) : -1L, wdIdleS, wdStopS,
                 sunMode ? WD_NAME[wdState] : "off", feedWind, feedStorm, feedFlare,
                 flareAtMs ? (long)(millis() - flareAtMs) : -1L, surgeCur, feedDate, sunRpm, sunJit, resumeS,
-                replayMode, replayPos / 60.0f, rdate, replaySpeed, replayInt, ledCur, ledTarget
+                replayMode, replayPos / 60.0f, rdate, replaySpeed, replayInt, REPLAY_DATA_NAME[replayData], ledCur, ledTarget
                 );
 }
 
@@ -883,7 +904,8 @@ static void printHelp() {
     "  feed ping         heartbeat only\n"
     "  mode replay       play the pre-loaded week (kick presets A to B by wind, Kp, flares); no host needed\n"
     "  rspeed <0.1..120> replay speed, data minutes per second (default 6: the week in 28 min)\n"
-    "  rseek <hours>     jump the replay to hour 0..167 of the week\n"
+    "  rdata week|cycle  replay data: last week (1/min) or solar cycle 24, Dec 2008 to Dec 2019 (1/h; ~2 h loop)\n"
+    "  rseek <hours>     jump the replay to that hour of the data set\n"
     "  wd <5..3600>      seconds without a feed before easing to idle (default 120)\n"
     "  wdstop <10..86400> seconds without a feed before stop and release (default 1800)\n"
     "  resume <s>        seconds after the remote dial was last moved to return to sun mode (0 = never)\n"
@@ -937,13 +959,22 @@ static void handleLine(char *line) {
     return;
   } else if (!strcmp(cmd, "rspeed")) {
     if (!a1) { Serial.println("err rspeed needs data minutes per second"); return; }
-    replaySpeed = constrain(atof(a1), 0.1f, 120.0f);
+    replaySpeed = constrain(atof(a1), 0.1f, replayData ? 5000.0f : 120.0f);
     Serial.printf("ok rspeed %.1f\n", replaySpeed);
     return;
+  } else if (!strcmp(cmd, "rdata")) {
+    if (!a1) { Serial.printf("rdata is %s (week or cycle)\n", REPLAY_DATA_NAME[replayData]); return; }
+    if (!strcasecmp(a1, "week")) replayData = 0;
+    else if (!strcasecmp(a1, "cycle")) replayData = 1;
+    else { Serial.println("err rdata needs week or cycle"); return; }
+    replayPos = 0.0f; replayLast = -1; replaySurgePeak = replaySurge = 0.0f;
+    replaySpeed = replayData ? REPLAY_SPEED_CYCLE : REPLAY_SPEED_DEFAULT;
+    Serial.printf("ok rdata %s, rspeed %.0f data min/s\n", REPLAY_DATA_NAME[replayData], replaySpeed);
+    return;
   } else if (!strcmp(cmd, "rseek")) {
-    if (!a1) { Serial.println("err rseek needs hours 0..167"); return; }
-    replayPos = constrain(atof(a1), 0.0f, (SUN_WEEK_N - 2) / 60.0f) * 60.0f;
-    replayLast = (int)replayPos - 1;
+    if (!a1) { Serial.println("err rseek needs hours into the data set"); return; }
+    replayPos = constrain(atof(a1) * 60.0f, 0.0f, repTotal() - 2.0f * repStep());
+    replayLast = (int)(replayPos / repStep()) - 1;
     replaySurgePeak = replaySurge = 0.0f;
     Serial.printf("ok rseek %.1f h\n", replayPos / 60.0f);
     return;

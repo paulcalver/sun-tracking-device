@@ -75,3 +75,19 @@ Placeholders and stubs to replace when the Nasa Research repo delivers: the **pe
 ## Not in this version
 
 The dial plus small screen unit (date or LIVE). The `feed date` line is the hook; a wired link is preferred over Wi-Fi so ESP-NOW is not disturbed. Tuning of the mapping by ear in replay is still to do.
+
+## Replay data set "cycle": one solar cycle in one loop
+
+`rdata cycle` switches replay from last week to solar cycle 24, December 2008 to December 2019
+(minimum to minimum, so the loop is seamless). `rdata week` goes back. Data: NASA OMNI2 hourly
+wind speed, Kp and daily sunspot number, built by `firmware/host/make_sun_cycle.py` into `sun_cycle.h`.
+
+- One fixed scale over the whole 11 years, so the minimum years play calm and the active years rough.
+- Intensity = 0.45 Kp + 0.20 wind + 0.35 sunspot number. The sunspot term carries the 11-year rise and fall;
+  wind and Kp alone peak in the declining phase instead.
+- OMNI has no flare list, so surges come from geomagnetic storms: the hour Kp first reaches 5 / 7 / 8.33
+  counts as a C / M / X surge.
+- Default speed 800 data minutes per second: the 11 years play in about 2 hours. Change with `rspeed`
+  (up to 5000 in this set); `rseek <hours>` jumps (96,000 hours in all).
+- `REPLAY_DATA_DEFAULT` (near `BOOT_IN_REPLAY`) chooses which set starts at power-up (0 week, 1 cycle; now 1).
+- `spinning_mirror_sun_led` has its own copy of `sun_cycle.h`; regenerate and copy both if the window changes.

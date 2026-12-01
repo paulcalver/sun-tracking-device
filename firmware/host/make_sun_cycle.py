@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Build ONE SOLAR CYCLE (11 years) of pre-loaded sun data for spinning_mirror_sun.ino (replay data "cycle").
+
+Reads NASA SPDF OMNI2 hourly files (1963 to now, public, no key) and writes
+  firmware/spinning_mirror_sun/sun_cycle.h  (wind, Kp, storm class per HOUR, 0..255 / 0..3)
+
+  python3 firmware/host/make_sun_cycle.py --fetch --cache /tmp/omni
+  python3 firmware/host/make_sun_cycle.py --cache /tmp/omni --start 2008-12-01 --end 2019-12-01
+
+Default window = solar cycle 24, minimum to minimum (Dec 2008 to Dec 2019, 11.0 years), so the
+loop is seamless: quiet, rising, a stormy peak, declining, quiet again.
+
+NORMALISATION IS ONE FIXED SCALE FOR THE WHOLE WINDOW (p5 -> 0, p50 -> 128, p95 -> 243,
+p99 -> 255), so the minimum years genuinely play calm and the peak years rough.
+
+The sunspot number column (daily, from OMNI) is stored too: it carries the 11-year cycle itself,
+because wind and Kp alone peak in the DECLINING phase (fast streams from coronal holes), not at sunspot maximum.
+
+OMNI has no flare list, so the "flare" column is derived from geomagnetic storms: the hour Kp
+first reaches 5 (class 1, like a C flare), 7 (class 2, M) or 8.33 (class 3, X).
+"""
+import argparse, bisect, os, urllib.request
+from datetime import datetime, timedelta, timezone
+
+URL = "https://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/omni2_%d.dat"
+HERE = os.path.dirname(os.path.abspath(__file__))
+UTC = timezone.utc
+
+
+def pct(vals, p):
+    v = sorted(vals)
+    k = (len(v) - 1) * p / 100.0
+    i = int(k)
+    return v[i] + (v[min(i + 1, len(v) - 1)] - v[i]) * (k - i)
+
+
+def norm_byte(x, tab):
+    xs, ys = tab, (0.0, 128.0, 243.0, 255.0)
+    if x <= xs[0]:
+        return 0
+    if x >= xs[-1]:
+        return 255
+    i = bisect.bisect_right(xs, x) - 1
+    return int(round(ys[i] + (ys[i + 1] - ys[i]) * (x - xs[i]) / (xs[i + 1] - xs[i])))
+
+
+def fill(vals):
+    """Linear interpolation over None gaps; ends are held."""
+    n, out = len(vals), list(vals)
+    good = [i for i, v in enumerate(vals) if v is not None]
+    for i in range(n):
+        if out[i] is None:
+            j = bisect.bisect_left(good, i)
+            a = good[j - 1] if j > 0 else None
+            b = good[j] if j < len(good) else None
+            if a is None: out[i] = vals[b]
+            elif b is None: out[i] = vals[a]
+            else: out[i] = vals[a] + (vals[b] - vals[a]) * (i - a) / (b - a)
+    return out
+
+
+SSN_FULL = 160.0   # daily sunspot number that maps to 255 (cycle 24 peaked near 150-180 on single days)
+
+
+def storm_class(kp):
+    return 3 if kp >= 8.33 else 2 if kp >= 7.0 else 1 if kp >= 5.0 else 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cache", required=True)
+    ap.add_argument("--fetch", action="store_true")
+    ap.add_argument("--start", default="2008-12-01")
+    ap.add_argument("--end", default="2019-12-01")
+    ap.add_argument("--header", default=os.path.join(HERE, "..", "spinning_mirror_sun", "sun_cycle.h"))
+    a = ap.parse_args()
+    t0 = datetime.fromisoformat(a.start).replace(tzinfo=UTC)
+    t1 = datetime.fromisoformat(a.end).replace(tzinfo=UTC)
+    os.makedirs(a.cache, exist_ok=True)
+
+    wind, kp, ssn = {}, {}, {}
+    for y in range(t0.year, t1.year + 1):
+        p = os.path.join(a.cache, "omni2_%d.dat" % y)
+        if a.fetch or not os.path.exists(p):
+            urllib.request.urlretrieve(URL % y, p)
+            print("fetched", y)
+        for line in open(p):
+            f = line.split()
+            t = datetime(int(f[0]), 1, 1, tzinfo=UTC) + timedelta(days=int(f[1]) - 1, hours=int(f[2]))
+            v, k, r = float(f[24]), float(f[38]), float(f[39])
+            wind[t] = None if v >= 9999 else v
+            kp[t] = None if k >= 99 else k / 10.0
+            ssn[t] = None if r >= 999 else r
+
+    n = int((t1 - t0).total_seconds() // 3600)
+    ts = [t0 + timedelta(hours=i) for i in range(n)]
+    w = fill([wind.get(t) for t in ts])
+    k = fill([kp.get(t) for t in ts])
+    r = fill([ssn.get(t) for t in ts])
+    rbytes = [int(round(min(x, SSN_FULL) / SSN_FULL * 255)) for x in r]
+    gaps_w = sum(1 for t in ts if wind.get(t) is None)
+    print("hours", n, "wind gaps filled", gaps_w, "Kp gaps filled", sum(1 for t in ts if kp.get(t) is None))
+    wtab = tuple(pct(w, p) for p in (5, 50, 95, 99))
+    ktab = tuple(pct(k, p) for p in (5, 50, 95, 99))
+    print("wind p5/50/95/99", [round(x, 1) for x in wtab])
+    print("kp   p5/50/95/99", [round(x, 2) for x in ktab])
+    fl, prev = [], 0
+    for x in k:
+        c = storm_class(x)
+        fl.append(c if c > prev else 0)
+        prev = c
+    print("storm onsets (G1-ish/M-ish/X-ish):", [fl.count(c) for c in (1, 2, 3)])
+
+    def arr(name, vals):
+        lines = ["  " + ",".join(str(v) for v in vals[i:i + 32]) + "," for i in range(0, len(vals), 32)]
+        return f"static const uint8_t {name}[SUN_CYCLE_N] PROGMEM = {{\n" + "\n".join(lines) + "\n};\n"
+
+    with open(a.header, "w") as f:
+        f.write("// GENERATED by firmware/host/make_sun_cycle.py: do not edit by hand.\n")
+        f.write(f"// NASA OMNI2 hourly data {a.start} to {a.end}, one fixed scale for the whole window\n")
+        f.write(f"// (wind p5/p50/p95/p99 = {', '.join(f'{x:.0f}' for x in wtab)} km/s; Kp {', '.join(f'{x:.2f}' for x in ktab)}).\n")
+        f.write("#pragma once\n#include <stdint.h>\n#include <pgmspace.h>\n")
+        f.write(f"#define SUN_CYCLE_N {n}\n")
+        f.write(f"#define SUN_CYCLE_START_EPOCH {int(t0.timestamp())}UL   // {t0.isoformat()}\n")
+        f.write(arr("SUN_CYCLE_WIND", [norm_byte(x, wtab) for x in w]))
+        f.write(arr("SUN_CYCLE_KP", [norm_byte(x, ktab) for x in k]))
+        f.write(arr("SUN_CYCLE_SSN", rbytes))
+        f.write(arr("SUN_CYCLE_FLARE", fl))
+    print("wrote", a.header)
+
+    # yearly mean intensity, to see the cycle
+    for y in range(t0.year, t1.year + 1):
+        xs = [0.45 * norm_byte(k[i], ktab) / 255 + 0.20 * norm_byte(w[i], wtab) / 255 + 0.35 * rbytes[i] / 255 for i in range(n) if ts[i].year == y]
+        if xs: print(y, "mean intensity %.2f" % (sum(xs) / len(xs)), "#" * int(sum(xs) / len(xs) * 60))
+
+
+if __name__ == "__main__":
+    main()
