@@ -155,6 +155,7 @@
 <script>
 const $ = id => document.getElementById(id);
 let port = null, writer = null, reader = null, connected = false, cap = 300, pollTimer = null;
+let inPipe = null, outPipe = null;   // stream pipes: both must finish before the port can close
 const hist = [];   // {t, now, tgt}
 
 function log(s, cls) { const l = $('log'); l.textContent += s + '\n'; l.scrollTop = l.scrollHeight; if (l.textContent.length > 20000) l.textContent = l.textContent.slice(-10000); }
@@ -171,18 +172,24 @@ $('bConnect').onclick = async () => {
     port = await navigator.serial.requestPort();
     await port.open({ baudRate: 115200 });
   } catch (e) { log('connect failed: ' + e); return; }
-  const enc = new TextEncoderStream(); enc.readable.pipeTo(port.writable); writer = enc.writable.getWriter();
+  const enc = new TextEncoderStream(); outPipe = enc.readable.pipeTo(port.writable).catch(() => {}); writer = enc.writable.getWriter();
   connected = true; setConn(true);
   readLoop();
   // The ESP32 resets when the port opens; wait for its boot text, then sync.
   setTimeout(() => send('status'), 1800);
   pollTimer = setInterval(() => send('status'), 250);
 };
+// Release the port completely, so the Arduino IDE can upload.
 async function disconnect() {
   connected = false; clearInterval(pollTimer);
+  const p = port; port = null;
+  if (!p) return;
   try { await reader.cancel(); } catch (e) {}
+  await inPipe;                                     // lets go of p.readable
   try { await writer.close(); } catch (e) {}
-  try { await port.close(); } catch (e) {}
+  await outPipe;                                    // lets go of p.writable
+  try { await p.close(); log('port released: safe to upload'); }
+  catch (e) { log('could not release the port (' + e + '): close this tab before uploading'); }
   setConn(false);
 }
 function setConn(on) {
@@ -192,7 +199,7 @@ function setConn(on) {
   ['bStart','bStop','bEstop','bSend','n1','n2'].forEach(i => $(i).disabled = !on);
 }
 async function readLoop() {
-  const dec = new TextDecoderStream(); port.readable.pipeTo(dec.writable).catch(() => {});
+  const dec = new TextDecoderStream(); inPipe = port.readable.pipeTo(dec.writable).catch(() => {});
   reader = dec.readable.getReader();
   let buf = '';
   try {
@@ -202,7 +209,7 @@ async function readLoop() {
       while ((i = buf.indexOf('\n')) >= 0) { handleLine(buf.slice(0, i).trim()); buf = buf.slice(i + 1); }
     }
   } catch (e) {}
-  if (connected) { connected = false; clearInterval(pollTimer); setConn(false); log('port closed'); }
+  if (connected) { log('connection lost'); disconnect(); }   // board reset or unplugged
 }
 
 // ---- incoming ----
