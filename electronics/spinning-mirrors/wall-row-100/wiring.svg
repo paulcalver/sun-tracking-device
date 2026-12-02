@@ -63,7 +63,7 @@ text{font-size:13px;fill:#1d232a}
 <text x="350" y="160" text-anchor="end" class="s">VIN</text><text x="400" y="160" class="s">GND</text>
 <text x="284" y="176" class="s">1N5819</text>
 <rect x="440" y="88" width="80" height="24" rx="4" class="box"/><text x="480" y="104" text-anchor="middle" class="s">Wago +V</text>
-<rect x="440" y="118" width="80" height="24" rx="4" class="box"/><text x="480" y="134" text-anchor="middle" class="s">Wago GND</text>
+<rect x="440" y="118" width="100" height="24" rx="4" class="box"/><text x="490" y="134" text-anchor="middle" class="s">Wago GND x2</text>
 <circle cx="610" cy="100" r="3.4" fill="#d63031"/><circle cx="560" cy="130" r="3.4" fill="#111"/>
 
 <line x1="588" y1="230" x2="588" y2="250" stroke="#111" stroke-width="2.5"/><line x1="582" y1="230" x2="582" y2="250" stroke="#111" stroke-width="2.5"/><text x="553" y="244" text-anchor="end" class="s">100 uF 35 V+</text><circle cx="610" cy="240" r="3.4" fill="#d63031"/><circle cx="560" cy="240" r="3.4" fill="#111"/>
@@ -133,7 +133,7 @@ text{font-size:13px;fill:#1d232a}
 <rect x="50" y="730" width="200" height="52" rx="6" class="box"/>
 <text x="62" y="752" class="b">USB-C panel cable</text><text x="62" y="768" class="s">LEFT wall (programming)</text>
 
-<circle cx="560" cy="284" r="4.2" fill="#111"/><text x="300" y="275" class="s">GND tie (dot): Wago GND to breadboard GND rail</text>
+<circle cx="560" cy="284" r="4.2" fill="#111"/><text x="300" y="275" class="s">GND tie (dot): Wago GND to GND rail</text>
 
 <!-- LED lighting (planned) -->
 <text x="252" y="660" text-anchor="end" class="s">D8 (GPIO7) LED PWM</text>
@@ -149,8 +149,8 @@ text{font-size:13px;fill:#1d232a}
 <rect x="640" y="712" width="180" height="108" rx="6" class="box"/>
 <text x="650" y="728" class="b">Gravity MOSFET (DFR0457)</text>
 <text x="650" y="746" class="s">pin 1 signal from D8</text>
-<text x="650" y="764" class="s">VIN: +V Wago (5th way)</text>
-<text x="650" y="782" class="s">GND: GND Wago (5th way)</text>
+<text x="650" y="764" class="s">VIN: +V Wago</text>
+<text x="650" y="782" class="s">GND: GND Wago</text>
 <text x="650" y="800" class="s">P-channel high side, opto input</text>
 <text x="650" y="814" class="s">pin 3 GND from XIAO (2 open)</text>
 <text x="812" y="740" text-anchor="end" class="s">VOUT</text>
@@ -160,17 +160,17 @@ text{font-size:13px;fill:#1d232a}
 <rect x="860" y="712" width="140" height="108" rx="6" class="box"/>
 <text x="870" y="728" class="b">24 V COB strip</text>
 <text x="870" y="746" class="s">+ from Gravity VOUT</text>
-<text x="870" y="764" class="s">- to GND Wago (5th way)</text>
+<text x="870" y="764" class="s">- to GND Wago</text>
 <text x="870" y="794" class="s">warm white 3000 K,</text>
 <text x="870" y="808" class="s">8 mm, 820 mm, 11 W</text>
 
 <!-- notes -->
 <rect x="30" y="830" width="960" height="262" rx="6" fill="#fafbfc" stroke="#c8d0d8"/>
 <text x="42" y="852" class="b">Notes</text>
-<text x="42" y="872" class="s">Power: one 24 V DC supply into a panel socket, then two Wago blocks (+V, GND) feeding both drivers (100 uF 35 V across each),</text>
-<text x="42" y="888" class="s">the 5 V buck and the LED switch. The socket GND goes into the GND Wago; one wire from it ties the logic ground.</text>
+<text x="42" y="872" class="s">Power: one 24 V DC supply into a panel socket, then a 5-way Wago for +V and two bridged 5-way Wagos for GND, feeding both drivers (100 uF 35 V across each),</text>
+<text x="42" y="888" class="s">the 5 V buck (+V) and the LED switch. The socket GND goes into the GND Wago; one wire from it ties the logic GND rail.</text>
 <text x="42" y="904" class="s">Logic: a Pololu D36V6F5 buck gives 5 V to the XIAO 5V pad through a 1N5819 Schottky (band toward the XIAO),</text>
-<text x="42" y="920" class="s">so USB-C can stay connected for programming. The XIAO 3V3 pin feeds the drivers' logic.</text>
+<text x="42" y="920" class="s">so USB-C can stay connected. The XIAO 3V3 pin feeds the drivers' logic.</text>
 <text x="42" y="946" class="b">Motors</text>
 <text x="42" y="962" class="s">Two TMC2209 drivers, STEP/DIR at 1/8 step (MS1, MS2 open, UART to GND), Vref about 0.68 V (about 0.9 A per motor).</text>
 <text x="42" y="978" class="s">Both STEP pins carry identical pulses, so the motors run in lock-step. EN is shared with a 2.2k pull-up to 3.3 V,</text>
