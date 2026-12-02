@@ -4,7 +4,7 @@ A small tabletop sun dial that shows where the Sun is. A square frame holds two 
 
 **Build target: sun dial v1** (`cad/src/sun_dial_v1.py`, notes in [`docs/sun-dials/sun-dial-v1.md`](docs/sun-dials/sun-dial-v1.md)). Draft CAD, nothing built or tested, no firmware yet.
 
-The repo also keeps the concepts that came before it: a sun-pointing robot arm, a hinged mirror on a turning drum, a wall tip-tilt mirror, a line of seven wall mirrors, a sun-pointer bead, a finger pointer, and the earlier sun dials. The spinning mirrors were split into their own repo on 2026-12-02 (local folder `../spinning-mirrors`).
+The repo also keeps the concepts that came before it: a sun-pointing robot arm, a hinged mirror on a turning drum, a wall tip-tilt mirror, a line of seven wall mirrors, a sun-pointer bead, a finger pointer, and the earlier sun dials. The spinning mirrors were split into their own repo on 2026-12-02: [spinning-mirrors](https://github.com/paulcalver/spinning-mirrors).
 
 | Folder | What |
 |---|---|
