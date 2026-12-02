@@ -59,7 +59,7 @@ text{font-size:13px;fill:#1d232a}
 <rect x="200" y="70" width="150" height="90" rx="6" class="box"/>
 <text x="210" y="95" class="b">Panel DC socket</text><text x="210" y="113" class="s">back wall, 11 mm hole</text><text x="210" y="127" class="s">5.5 x 2.1 mm plug</text>
 <rect x="330" y="165" width="170" height="60" rx="6" class="box"/>
-<text x="340" y="185" class="b">Pololu 5 V buck</text><text x="340" y="201" class="s">D36V6F5, 6-50 V in, 0.6 A</text><text x="340" y="215" class="s">VIN +V Wago, GND Wago</text>
+<text x="340" y="185" class="b">Pololu 5 V buck</text><text x="340" y="201" class="s">D45V5F5, 45 V max in, 0.5 A</text><text x="340" y="215" class="s">VIN +V Wago, GND Wago</text>
 <text x="350" y="160" text-anchor="end" class="s">VIN</text><text x="400" y="160" class="s">GND</text>
 <text x="284" y="176" class="s">1N5819</text>
 <rect x="440" y="88" width="80" height="24" rx="4" class="box"/><text x="480" y="104" text-anchor="middle" class="s">Wago +V</text>
@@ -169,7 +169,7 @@ text{font-size:13px;fill:#1d232a}
 <text x="42" y="852" class="b">Notes</text>
 <text x="42" y="872" class="s">Power: one 24 V DC supply into a panel socket, then a 5-way Wago for +V and two bridged 5-way Wagos for GND, feeding both drivers (100 uF 35 V across each),</text>
 <text x="42" y="888" class="s">the 5 V buck (+V) and the LED switch. The socket GND goes into the GND Wago; one wire from it ties the logic GND rail.</text>
-<text x="42" y="904" class="s">Logic: a Pololu D36V6F5 buck gives 5 V to the XIAO 5V pad through a 1N5819 Schottky (band toward the XIAO),</text>
+<text x="42" y="904" class="s">Logic: a Pololu D45V5F5 buck gives 5 V to the XIAO 5V pad through a 1N5819 Schottky (band toward the XIAO),</text>
 <text x="42" y="920" class="s">so USB-C can stay connected. The XIAO 3V3 pin feeds the drivers' logic.</text>
 <text x="42" y="946" class="b">Motors</text>
 <text x="42" y="962" class="s">Two TMC2209 drivers, STEP/DIR at 1/8 step (MS1, MS2 open, UART to GND), Vref about 0.68 V (about 0.9 A per motor).</text>
