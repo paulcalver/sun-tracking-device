@@ -1,59 +1,55 @@
-# Sun dial with light: wiring pass
+# Sun dial v1: build and wiring
 
-Draft, nothing built or tested. Covers `cad/src/sun_dial_glow.py` (the glow variant of the smallest dial).
-Regenerate the CAD with `python3 cad/src/sun_dial_glow.py`; check with `--check`.
+Draft, nothing built or tested. CAD: `cad/src/sun_dial_v1.py` (check with `--check`, 0 clashes).
+Files: `cad/out/sun-dial/sun-dial-v1/`, BOM: `bom/sun-dials/bom-sun-dial-v1.csv`.
+The glow version (`sun_dial_glow.py`, `docs/sun-dial-glow.md`) is kept for later; its wiring notes are in commit d34328a.
 
-## What changed in the CAD
+## What v1 is
 
-- Cable spool: bottom flange (r 30) and top flange (r 24) added, motor-lead slot kept, one layer of cable fits.
-- Tie points: two slots through the base floor (with a strap groove underneath) at the fixed cable end, and two slots through the frame floor and tray (groove under the tub) at the frame end.
-- Peak LEDs: pinhole radius moved from 55.5 to 54.5 mm so a printed carrier (`peak_carrier_front/back`, 2 mm) fits inside the 57 mm wall. It holds the 16 LEDs in pockets, with light wells to the pinholes so neighbours do not leak.
-- Keep-outs added: frame hub board, frame 12 to 5 V buck, lid 3-pin plug, base cable plug.
-- 0 clashes in the moving checks and 0 static.
+The smallest dial (100 mm printed discs, 120 mm frame, 140 mm base) with no inner glow. The only light is the peak indicator:
+10 pinholes per face at 12 to 66 degrees, one SK6812-E LED behind each.
+
+## Peak LED carrier
+
+- Registers 0.8 mm into a recess in the face plate; glue it in. Print flat, pockets up.
+- Each LED drops in from the back, lens toward the pinhole, leads resting on the carrier's back face.
+- Leads point inwards and outwards. Pin numbers from the OPSCO SK6812MINI-E datasheet are 1 VDD, 2 DOUT, 3 GND, 4 DIN; check them against the parts you receive, as revisions differ.
+- Wiring per face: a bare 5 V arc, a bare ground arc, and a short link from each DOUT to the next DIN.
+- **Measure before printing:** the 5.6 mm lead span is an assumption, and how far the lens stands from the leads is unknown. Print one carrier and try an LED.
 
 ## Power
 
 | Rail | Source | Goes to |
 |---|---|---|
-| 12 V | USB-C PD board, base | azimuth driver, cable core 1, elevation driver (frame), frame buck |
-| 5 V base | small buck in the base | XIAO ESP32-S3, sensors |
-| 5 V frame | buck on the frame tray | XIAO RP2040, LED strip, both peak arcs |
-| 3.3 V | each XIAO | encoder, logic |
+| 12 V | Adafruit HUSB238 PD breakout set to 12 V | both motor drivers, both 5 V bucks |
+| 5 V base | MPM3610 buck | XIAO ESP32-S3, sensors |
+| 5 V frame | MPM3610 buck on the frame tray | XIAO RP2040 (5 V pin), level shifter, peak LEDs |
 
-Only 12 V, ground and one data wire cross the rotation. Estimated draw in the frame: LEDs up to 5 W (1 A at 5 V), elevation motor and driver about 3 W, RP2040 0.5 W: about 0.8 A at 12 V in full daylight white. 24 AWG is fine; cap the daytime LED brightness anyway so the PD supply (20 W) and buck are not stressed.
+Only 12 V, ground and serial cross the rotation. The LEDs are tiny loads: about 12 mA per colour channel, with one lit per face.
+Set the PD breakout by cutting the 5 V jumper and closing 12 V, and measure the output before connecting anything.
 
-Frame hub board (about 18 x 11 mm perfboard): cable plug, 1000 uF across the 5 V LED feed, 330 ohm in the data line, 74AHCT1G125 to take the RP2040 3.3 V data up to the 5 V the SK6812 needs.
+## Cable
 
-## Cable (the rotation solution)
+4 cores, about 300 mm: 12 V, ground, serial (base TX to frame RX), spare.
 
-4-core 24 AWG silicone, about 3.5 mm, about 300 mm long.
-
-| Core | Use |
-|---|---|
-| 1 | 12 V |
-| 2 | ground |
-| 3 | serial, base TX to frame RX (3.3 V) |
-| 4 | spare |
-
-- It leaves the base at a tie point on the spool flange (-Y side), winds one layer on the spool, rises to the 10 mm turntable hole 30 mm from the axis, passes down through the frame floor and is tied to the tray.
-- Travel is about +/-150 degrees. The wrap length swings by about 21.75 mm x 5.24 rad = 114 mm over the full travel, which is 0.83 turn on a 22.75 mm radius, so one layer is enough.
-- The absolute encoder on the azimuth motor always knows the wrap, so firmware can hold the limit even after a power cycle.
-- Plugs: 4-pin JST-XH at both ends. Not yet checked: fatigue life of silicone wire on a 22 mm radius (flex test needed), and a mechanical hard stop (currently only firmware).
+- Tied at the spool flange in the base, one layer round the spool, up through the turntable and frame floor, tied to the tray.
+- Travel about +/-150 degrees, held in firmware using the azimuth encoder. There is no mechanical stop.
+- JST-PH 4-pin both ends. Check that the cable cores fit the PH crimps, and the colour order of ready-made leads.
 
 ## Pin maps
 
-XIAO ESP32-S3, base (all 11 header pins used):
+XIAO ESP32-S3, base:
 
 | Pin | Function |
 |---|---|
 | D0, D1, D2 | azimuth driver PWM A, B, C |
 | D3 | azimuth driver enable |
-| D4, D5 | I2C SDA, SCL: compass, RTC, light sensor |
+| D4, D5 | I2C SDA, SCL: RTC (and compass if fitted) |
 | D6 | UART TX to frame |
 | D7 | azimuth encoder CS |
 | D8, D9, D10 | encoder SPI SCK, MISO, MOSI |
 
-XIAO RP2040, frame (10 of 11 used):
+XIAO RP2040, frame:
 
 | Pin | Function |
 |---|---|
@@ -61,18 +57,27 @@ XIAO RP2040, frame (10 of 11 used):
 | D3 | elevation driver enable |
 | D4 | elevation encoder CS |
 | D5 | spare |
-| D6 | LED data out (via the level shifter) |
+| D6 | LED data, through the 74AHCT125 |
 | D7 | UART RX from base |
 | D8, D9, D10 | encoder SPI SCK, MISO, MOSI |
 
-## LED data chain (one pin)
+## LED chain
 
-Left strip (bottom to top), top strip (left to right), right strip (top to bottom), then the front peak arc (0 to 90 degrees, LED 0 to 15), then through the lid plug to the back peak arc (90 to 0 degrees, so LED index 15 is first, 0 last). About 52 LEDs in total; the firmware must reverse the back-arc index. Each run needs 5 V and ground in parallel, not only the data.
+RP2040 D6, level shifter, 330 ohm, front arc (12 to 66 degrees, index 0 to 9), 3-pin lid plug, back arc (66 down to 12, index 10 to 19).
+A 100 uF capacitor across the LED 5 V.
 
-## Open questions and risks
+## Not done
 
-- Peak arcs: 16 hand-wired 2 x 2 mm LEDs per face (3 joints each) or a small flex PCB (design in KiCad, order from a flex PCB maker). The flex PCB is better but is a separate job.
-- Compass 58 mm from the azimuth motor magnets can read wrongly. Use it for the start-up north only with the motor free, or drop it and set north by hand.
-- No board outlines are real yet. Check the keep-outs once the boards are in hand.
-- Strap grooves are under the tub and base, and the printed strap slots have not been tried.
-- Elevation head can be test-printed now; the base shell and turntable should be printed after the cable has been flex-tested on the spool.
+- Firmware: none for the sun dial yet.
+- Setup routine for north, disc level and the clock.
+- Board keep-outs: PD breakout 24.5 x 20.2 x 4.9 mm (supplier figure); buck 17 x 10 mm (figure for the 3.3 V sibling board); the rest are placeholders.
+  The way round the PD breakout sits, and its USB-C socket height, need checking against the 13 x 7 mm opening.
+- The compass keep-out is still in the base; whether to fit it is open.
+
+## Test order
+
+1. One motor, driver and encoder on the bench.
+2. Elevation motor holding and turning both discs; check warmth.
+3. An LED behind a 1.5 mm pinhole in daylight.
+4. LED fit in a printed carrier.
+5. Cable winding back and forth on a printed spool, before relying on the base print.
