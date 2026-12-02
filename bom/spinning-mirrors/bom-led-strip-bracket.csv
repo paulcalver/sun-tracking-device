@@ -1,9 +1,0 @@
-process,item,qty,note
-print,"Strip bracket, standard, ASA-CF, printed lying on its side (side face on the bed, no supports; the print_ready file is already turned)",3,"middle supports at X = 175, 350, 525; the channel slides through the U pockets"
-print,"Strip bracket, plain end at X = -85 (the viewer's right), ASA-CF, printed lying on its side",1,same size as the lead end; the channel slides in through it; plate X = -88 to -48
-print,"Strip bracket, lead end at X = 785 (the viewer's left), ASA-CF, printed lying on its side with the groove face up",1,mirror image of the plain end plus two stop tabs and an open lead groove in the outer face (cable-tie the wires); the lead goes round the rail end into the rear slot
-print,"Lead groove cover, ASA-CF or PETG, snaps over the lead end bracket (X = 785 end) and hides the strip lead; print with the plate flat on the bed and the flanges standing up (the print_ready file is already turned), no supports",1,"plate over the outer face plus two 1.6 mm spring flanges that hook over the arm's inner end: press on, pull off by hand; a 0.2 mm clearance each side of the arm"
-buy,"Black aluminium surface-mount LED profile with opal diffuser cover, 17 x 8 mm outside, 1 m",1,cut to 870 mm (X = -85 to 785); measure the real inner width and lips and set CH_WALL etc. in led_strip_bracket.py
-buy,"24 V warm white 3000 K COB LED strip, 8 mm wide, 528 LEDs/m, 1 m with a 150 mm lead",1,cut to about 860 mm (X = -80 to 780) and stuck in the channel; the 150 mm lead leaves at the X = -85 end and is laid in an open groove in the left bracket
-buy,M5 slide-in T-nut for 2020,5,front slot
-buy,M5 x 8 socket cap screw,5,head sits in the 10 mm counterbore

@@ -6,7 +6,7 @@ declination (stepper + worm sector on the rod hub). Power crosses the spinning j
 joint at the end of a horizontal arm, so latitude and wall bearing are set once at install by turning the ball in its socket.
 
 Local frame (axis frame): origin at the hinge T, +Z along the polar axis (towards the pole), +X = noon direction q0 (the Sun at
-equinox noon), +Y = east. World frame (as in docs/sun-ring-concept.html): x east, y up, z south, T at the origin, the wall at z = -ARM.
+equinox noon), +Y = east. World frame (as in docs/archive/sun-pointer/sun-ring-concept.html): x east, y up, z south, T at the origin, the wall at z = -ARM.
 World = x_l * q0 + y_l * east + z_l * p, with p = (0, sin lat, -cos lat), q0 = (0, cos lat, sin lat).
 
 Rod angles: spin theta = -H (hour angle from noon), tilt about the hinge pin (local Y) by -dec so the rod swings toward the pole for

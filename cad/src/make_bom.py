@@ -2,7 +2,7 @@
 """Bill of materials for the v4 hinged mirror, split into laser cutting / 3D printing / purchase.
 
 Part sizes and print volumes come from the CadQuery model (hinge_mirror.py), so they follow the CAD. Purchased items and
-prices are listed here by hand (see docs/parts-sourcing.md for the sources and their status).
+prices are listed here by hand (see docs/archive/hinge-mirror/parts-sourcing.md for the sources and their status).
 
 Usage (from the repo root): python3 cad/src/make_bom.py
 Writes bom/archive/arm-v4/bom-v4.csv and bom/archive/arm-v4/bom-v4.md.
